@@ -84,10 +84,16 @@ def fill_gaps(y: np.ndarray) -> np.ndarray:
 
 def pixels_to_time(x: np.ndarray, x0: int, x1: int, duration_s: float) -> np.ndarray:
     """Mapeia colunas para tempo: t(x) = ((x - x0) / (x1 - x0)) * T.
-
-    TODO (Beatriz): implementar.
     """
-    raise NotImplementedError("pixels_to_time ainda não foi implementada")
+    
+    if x1 <= x0:
+        raise ValueError("x1 deve ser maior que x0")
+    if not np.isfinite(duration_s):
+        raise ValueError("duration_s deve ser finita")
+    if duration_s <= 0:
+        raise ValueError("duration_s deve ser positiva")
+
+    return ((x - x0) / (x1 - x0)) * duration_s
 
 
 def pixels_to_amplitude(
@@ -96,10 +102,18 @@ def pixels_to_amplitude(
     """Mapeia linhas para amplitude (invertendo o eixo y):
 
     A(y) = Amax - ((y - y0) / (y1 - y0)) * (Amax - Amin)
-
-    TODO (Beatriz): implementar.
     """
-    raise NotImplementedError("pixels_to_amplitude ainda não foi implementada")
+    
+    if y1 <= y0:
+        raise ValueError("y1 deve ser maior que y0")
+    if not np.isfinite(a_min):
+        raise ValueError("a_min deve ser finita")
+    if not np.isfinite(a_max):
+        raise ValueError("a_max deve ser finita")
+    if a_max <= a_min:
+        raise ValueError("a_max deve ser maior que a_min")
+
+    return a_max - ((y - y0) / (y1 - y0)) * (a_max - a_min)
 
 
 def resample_uniform(
