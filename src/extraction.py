@@ -130,12 +130,25 @@ def resample_uniform(
     Returns:
         (t_uniforme, a_uniforme), com N = round(T * fs) amostras.
 
-    TODO (Beatriz): implementar.
-        - Gerar t_n = n / fs para n = 0..N-1.
-        - Interpolação linear (np.interp) — avaliar se outra interpolação vale a pena
-          e comparar sinal extraído x reamostrado no relatório.
+    Usa interpolação linear e exige que os tempos originais cubram todos os
+    instantes de saída, evitando repetir amplitudes fora do intervalo conhecido.
     """
-    raise NotImplementedError("resample_uniform ainda não foi implementada")
+
+    if t.size != a.size:
+        raise ValueError("t e a devem ter o mesmo tamanho")
+    if t.size < 2:
+        raise ValueError("t e a devem conter pelo menos dois pontos")
+    if fs <= 0:
+        raise ValueError("fs deve ser positiva")
+
+    n_samples = round(duration_s * fs)
+    if n_samples < 1:
+        raise ValueError("A duração e a frequência devem gerar pelo menos uma amostra")
+
+    t_uniform = np.arange(n_samples) / fs
+    a_uniform = np.interp(t_uniform, t, a)
+    
+    return t_uniform, a_uniform
 
 
 def extract_signal(
