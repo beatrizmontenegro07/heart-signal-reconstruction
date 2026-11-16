@@ -1,0 +1,446 @@
+<title>Plano de Trabalho PDI</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+/* Layout: documento de coluna única, estilo relatório acadêmico, tabelas com cabeçalho azul-marinho (mesma identidade do plano original). */
+:root {
+  --bg: #ffffff;
+  --fg: #1b2230;
+  --muted: #5d6676;
+  --navy: #1b355e;
+  --navy-soft: #2a5288;
+  --rule: #1b2230;
+  --row-alt: #f3f6fa;
+  --done: #1f7a4d;
+  --done-bg: #e5f4ec;
+  --code-bg: #f4f6f9;
+  --th-fg: #ffffff;
+  --font-display: "Exo 2", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11161f; --fg: #e3e8f0; --muted: #9aa5b6; --navy: #8fb4ec; --navy-soft: #a9c6f2;
+    --rule: #5a6578; --row-alt: #171e2a; --done: #6fd3a0; --done-bg: #173226; --code-bg: #182030;
+    --th-fg: #0d1420; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11161f; --fg: #e3e8f0; --muted: #9aa5b6; --navy: #8fb4ec; --navy-soft: #a9c6f2;
+  --rule: #5a6578; --row-alt: #171e2a; --done: #6fd3a0; --done-bg: #173226; --code-bg: #182030;
+  --th-fg: #0d1420; color-scheme: dark;
+}
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.55; }
+.doc { max-width: 820px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 64px; }
+.runhead { text-align: right; font-size: 11px; letter-spacing: .06em; color: var(--muted); text-transform: uppercase; }
+.cover { text-align: center; padding-block: 56px 40px; display: grid; gap: 6px; }
+.cover h1 { font-family: var(--font-display); font-weight: 800; font-size: clamp(30px, 6vw, 44px); color: var(--navy); margin: 0; letter-spacing: .01em; }
+.cover .sub { font-size: clamp(17px, 3vw, 22px); color: var(--navy-soft); margin: 0 0 18px; text-wrap: balance; }
+.cover p { margin: 0; }
+.cover .team { margin-top: 18px; font-weight: 600; }
+.cover .version { margin-top: 28px; color: var(--muted); font-style: italic; font-size: 13px; }
+h2 { font-size: 24px; color: var(--navy); margin: 44px 0 12px; font-weight: 600; text-wrap: balance; }
+h3 { font-size: 18px; color: var(--navy-soft); margin: 28px 0 8px; font-weight: 600; }
+h4 { font-size: 15px; color: var(--navy-soft); margin: 18px 0 6px; font-weight: 600; }
+p, li { max-width: 72ch; }
+ul { padding-left: 22px; margin: 8px 0; display: grid; gap: 3px; }
+.table-wrap { overflow-x: auto; margin: 10px 0 14px; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th { background: var(--navy); color: var(--th-fg); text-align: left; font-weight: 600; padding: 6px 8px; border: 1px solid var(--rule); }
+td { padding: 6px 8px; border: 1px solid var(--rule); vertical-align: top; }
+tbody tr:nth-child(even) td { background: var(--row-alt); }
+code, pre { font-family: var(--font-mono); font-size: 12.5px; }
+code { background: var(--code-bg); padding: 1px 4px; border-radius: 3px; }
+pre { background: var(--code-bg); padding: 14px 16px; overflow-x: auto; line-height: 1.45; border-radius: 4px; }
+pre code { background: none; padding: 0; }
+.formula { text-align: center; font-weight: 600; font-size: 17px; margin: 12px 0; }
+.note { color: var(--muted); }
+.pill { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--done-bg); color: var(--done); white-space: nowrap; }
+.pill.todo { background: var(--row-alt); color: var(--muted); }
+.check { list-style: none; padding-left: 0; }
+.check li { display: flex; gap: 8px; align-items: baseline; }
+.check li::before { content: "\2610"; color: var(--muted); }
+.check li.done::before { content: "\2611"; color: var(--done); }
+.check li.done .ok { color: var(--done); font-size: 12.5px; }
+.who { font-weight: 600; }
+.footer { margin-top: 48px; text-align: center; font-size: 12px; color: var(--muted); font-style: italic; }
+@media print {
+  :root { --bg: #fff; --fg: #1b2230; --muted: #5d6676; --navy: #1b355e; --navy-soft: #2a5288; --rule: #1b2230; --row-alt: #f3f6fa; --done: #1f7a4d; --done-bg: #e5f4ec; --code-bg: #f4f6f9; --th-fg: #fff; color-scheme: light; }
+  @page { size: A4; margin: 18mm 16mm; }
+  body { font-size: 10pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .doc { max-width: none; padding: 0; }
+  .cover { padding-block: 150px 0; min-height: 240mm; align-content: start; break-after: page; }
+  h2 { margin-top: 28px; }
+  h2, h3, h4 { break-after: avoid; }
+  tr, pre, .formula { break-inside: avoid; }
+  table { font-size: 9pt; }
+}
+</style>
+
+<div class="doc">
+  <div class="runhead">UFPB · Processamento Digital de Imagens · 2026.2</div>
+
+  <section class="cover">
+    <h1>PLANO DE TRABALHO</h1>
+    <p class="sub">Trabalho Prático — Processamento Digital de Imagens</p>
+    <p>Disciplina: Introdução ao Processamento Digital de Imagens</p>
+    <p>Período: 2026.2</p>
+    <p>Professor: Leonardo</p>
+    <p>Data de entrega: 30/11/2026</p>
+    <p class="team">Equipe: Beatriz · Fellype · Georgiana</p>
+    <p>Repositório: <code>heart-signal-reconstruction</code></p>
+    <p class="version">Documento de planejamento da equipe · versão 2, atualizada em 16/11/2026</p>
+  </section>
+
+  <h2>1. Visão geral do projeto</h2>
+  <p>O objetivo do trabalho é aplicar técnicas fundamentais de processamento digital de imagens para automatizar a extração e a reconstrução de sinais de áudio a partir dos traçados visuais de sons cardíacos apresentados na Figura 1 do artigo indicado na especificação. Serão processados três gráficos: Normal, Still e VSD, com geração de um arquivo WAV correspondente a cada sinal.</p>
+  <p>O desenvolvimento está organizado em dois blocos principais: (1) implementação, do zero, de uma função genérica de correlação bidimensional; e (2) construção de um pipeline automatizado de segmentação, limpeza, filtragem, extração, reamostragem e exportação dos sinais.</p>
+
+  <h3>1.1 Requisitos obrigatórios</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Requisito</th><th>Atividade / critério</th></tr></thead>
+    <tbody>
+      <tr><td>Correlação 2D</td><td>Implementar correlação não normalizada no domínio espacial, com zero padding e preservação das dimensões da imagem. Não utilizar funções prontas como <code>scipy.signal.correlate2d</code> ou <code>cv2.filter2D</code>.</td></tr>
+      <tr><td>Segmentação</td><td>Isolar automaticamente as três regiões de interesse (ROIs): Normal, Still e VSD.</td></tr>
+      <tr><td>Remoção de elementos</td><td>Eliminar grade, eixos cartesianos, marcas de escala, textos, anotações e rótulos.</td></tr>
+      <tr><td>Filtragem</td><td>Aplicar filtros espaciais, por exemplo suavização e detecção de bordas, utilizando a função de correlação desenvolvida.</td></tr>
+      <tr><td>Extração e amostragem</td><td>Mapear o eixo horizontal para tempo, extrair a curva e reamostrar/interpolar o sinal.</td></tr>
+      <tr><td>Exportação</td><td>Gerar <code>normal.wav</code>, <code>still.wav</code> e <code>vsd.wav</code>.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>1.2 Parâmetros dos arquivos de áudio</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Parâmetro</th><th>Valor exigido</th></tr></thead>
+    <tbody>
+      <tr><td>Frequência de amostragem (fs)</td><td>5.000 amostras por segundo (5 kHz)</td></tr>
+      <tr><td>Resolução de quantização</td><td>16 bits por amostra</td></tr>
+      <tr><td>Codificação</td><td>PCM</td></tr>
+      <tr><td>Canais</td><td>Mono (canal único)</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>2. Divisão de responsabilidades</h2>
+  <p>A equipe tem três integrantes. Os cinco blocos de trabalho previstos originalmente foram combinados em três frentes, equilibrando o volume de trabalho: a segmentação e a limpeza, que formam a etapa mais trabalhosa, ficam com uma pessoa só; os módulos menores (correlação e áudio) ficam juntos; e a extração fica com quem faz a integração, porque ela depende diretamente das saídas dos outros dois módulos.</p>
+  <p><span class="pill">Concluído</span> Equipe formalizada e nomes enviados ao professor dentro do prazo (16/11/2026).</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Integrante</th><th>Responsabilidade</th><th>Atividades principais</th><th>Arquivos</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="who">Beatriz</td>
+        <td>Extração e amostragem<br>+ Integração</td>
+        <td>Filtrar e reduzir ruídos; identificar pixels da curva; resolver espessura e descontinuidades; mapear pixels para tempo/amplitude; interpolação e reamostragem. Definir interfaces e estrutura do projeto; integrar módulos; executar o pipeline completo; organizar comparação dos sinais.</td>
+        <td><code>extraction.py</code><br><code>visualization.py</code><br><code>main.py</code><br><code>config.py</code></td>
+      </tr>
+      <tr>
+        <td class="who">Fellype</td>
+        <td>Segmentação e pré-processamento</td>
+        <td>Carregar a imagem; detectar e recortar as três ROIs; detectar os eixos (limites do gráfico em pixels); remover grade, eixos, marcas, textos e anotações; salvar imagens intermediárias.</td>
+        <td><code>segmentation.py</code><br><code>preprocessing.py</code></td>
+      </tr>
+      <tr>
+        <td class="who">Georgiana</td>
+        <td>Correlação 2D e filtros<br>+ Geração e exportação de áudio</td>
+        <td>Implementar a correlação do zero e o zero padding; preparar e testar os kernels Gaussiano e Sobel; validar com imagens de teste. Preparar amplitudes; converter para PCM de 16 bits; exportar WAV mono a 5 kHz; validar duração, parâmetros e reprodução.</td>
+        <td><code>correlation.py</code><br><code>audio.py</code></td>
+      </tr>
+    </tbody>
+  </table></div>
+  <p>Relatório e apresentação são responsabilidade de todos: cada integrante registra os métodos, parâmetros, testes, resultados e dificuldades do próprio módulo e escreve a parte correspondente do relatório. Beatriz consolida o documento final.</p>
+
+  <h2 class="page-break">3. Arquitetura do pipeline</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Etapa</th><th>Descrição</th><th>Responsável</th></tr></thead>
+    <tbody>
+      <tr><td>Entrada</td><td>Imagem original da Figura 1.</td><td>—</td></tr>
+      <tr><td>1. Segmentação das ROIs</td><td>Separação dos gráficos Normal, Still e VSD.</td><td>Fellype</td></tr>
+      <tr><td>2. Remoção dos elementos gráficos</td><td>Remoção de grade, eixos, escalas, textos e anotações.</td><td>Fellype</td></tr>
+      <tr><td>3. Filtragem espacial</td><td>Suavização e detecção de bordas com a função própria de correlação 2D.</td><td>Georgiana (filtros) · Beatriz (aplicação)</td></tr>
+      <tr><td>4. Extração das curvas</td><td>Identificação dos pixels da curva e construção de vetores numéricos.</td><td>Beatriz</td></tr>
+      <tr><td>5. Conversão e reamostragem</td><td>Mapeamento de pixels para tempo/amplitude e interpolação para 5 kHz.</td><td>Beatriz</td></tr>
+      <tr><td>6. Exportação</td><td>Geração dos arquivos <code>normal.wav</code>, <code>still.wav</code> e <code>vsd.wav</code>.</td><td>Georgiana</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>3.1 Estrutura de pastas</h3>
+  <p><span class="pill">Concluído</span> Repositório criado com o esqueleto abaixo. Todas as funções estão declaradas, com docstrings e um bloco <code>TODO</code> descrevendo o que falta implementar.</p>
+<pre><code>heart-signal-reconstruction/
+├── data/
+│   ├── original/
+│   │   └── Figure1.png        (a adicionar)
+│   └── processed/
+├── docs/
+│   └── plano_de_trabalho.pdf
+├── src/
+│   ├── __init__.py            convenções de tipos
+│   ├── config.py              caminhos, fs, durações, escalas
+│   ├── correlation.py
+│   ├── segmentation.py
+│   ├── preprocessing.py
+│   ├── extraction.py
+│   ├── audio.py
+│   ├── visualization.py       imagens intermediárias e formas de onda
+│   └── main.py
+├── outputs/
+│   ├── images/
+│   └── audio/
+│       ├── normal.wav
+│       ├── still.wav
+│       └── vsd.wav
+├── tests/
+│   ├── test_correlation.py
+│   ├── test_segmentation.py
+│   ├── test_extraction.py
+│   ├── test_audio.py
+│   └── test_pipeline.py
+├── report/
+│   └── relatorio.pdf
+├── requirements.txt
+├── pytest.ini
+└── README.md</code></pre>
+
+  <h3>3.2 Interfaces entre módulos</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Módulo</th><th>Função principal</th><th>Entrada</th><th>Saída esperada</th></tr></thead>
+    <tbody>
+      <tr><td><code>correlation.py</code></td><td><code>correlate2d(image, kernel)</code></td><td>Imagem (matriz) e kernel</td><td>Matriz filtrada <code>float64</code>, dimensões preservadas</td></tr>
+      <tr><td><code>segmentation.py</code></td><td><code>segment_rois(gray)</code></td><td>Imagem original em cinza</td><td><code>{"normal", "still", "vsd"}</code> → ROI</td></tr>
+      <tr><td><code>preprocessing.py</code></td><td><code>clean_roi(roi, name)</code></td><td>Uma ROI</td><td>Imagem binária limpa + <code>PlotAxes</code> (x0, x1, y0, y1)</td></tr>
+      <tr><td><code>extraction.py</code></td><td><code>extract_signal(clean, axes, T, (Amin, Amax), fs)</code></td><td>Imagem processada e escalas</td><td><code>(t, sinal)</code> reamostrados a 5 kHz</td></tr>
+      <tr><td><code>audio.py</code></td><td><code>export_signal(sinal, path, fs)</code></td><td>Vetor e parâmetros de áudio</td><td>Arquivo WAV validado</td></tr>
+      <tr><td><code>main.py</code></td><td><code>run_pipeline(image, out)</code></td><td>Imagem original</td><td>Execução automatizada do pipeline completo</td></tr>
+    </tbody>
+  </table></div>
+  <p>Convenções adotadas (documentadas em <code>src/__init__.py</code> e no README): imagem em cinza é <code>np.ndarray</code> 2D <code>float64</code> em [0, 1]; imagem binária é <code>bool</code> com <code>True</code> = pixel de tinta; coordenadas <code>(y, x)</code> com origem no canto superior esquerdo; sinais são vetores 1D <code>float64</code>.</p>
+
+  <h2 class="page-break">4. Plano detalhado de implementação</h2>
+
+  <h3>Etapa 1 — Implementação da correlação 2D</h3>
+  <p>Responsável principal: <span class="who">Georgiana</span>.</p>
+  <ul>
+    <li>Receber uma imagem I e uma máscara (kernel) h.</li>
+    <li>Aplicar zero padding para tratar as bordas e preservar as dimensões originais.</li>
+    <li>Percorrer a imagem com laços, calcular os produtos entre a vizinhança e o kernel e acumular os resultados.</li>
+    <li>Armazenar cada resultado na posição correspondente da imagem de saída.</li>
+    <li>Testar com matrizes pequenas construídas manualmente, imagens em escala de cinza e kernels de dimensões diferentes.</li>
+    <li>Verificar que a correlação não normalizada não inverte o kernel; correlação e convolução não são a mesma operação.</li>
+  </ul>
+  <p>Máscaras sugeridas para teste:</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Máscara</th><th>Kernel</th><th>Finalidade</th></tr></thead>
+    <tbody>
+      <tr><td>Gaussiano 3×3</td><td><code>1/16 × [[1, 2, 1], [2, 4, 2], [1, 2, 1]]</code></td><td>Suavização e redução de ruído.</td></tr>
+      <tr><td>Sobel horizontal (Sx)</td><td><code>[[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]]</code></td><td>Realçar variações horizontais e detectar bordas verticais.</td></tr>
+      <tr><td>Sobel vertical (Sy)</td><td><code>[[-1, -2, -1], [0, 0, 0], [1, 2, 1]]</code></td><td>Realçar variações verticais e detectar bordas horizontais.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Etapa 2 — Segmentação das regiões de interesse (ROI)</h3>
+  <p>Responsável principal: <span class="who">Fellype</span>.</p>
+  <ul>
+    <li>Carregar a imagem original e analisar dimensões e características visuais.</li>
+    <li>Identificar os limites dos três gráficos e desenvolver uma estratégia de detecção automática.</li>
+    <li>Considerar características como linhas de separação, contornos ou projeções horizontais e verticais.</li>
+    <li>Recortar e salvar cada ROI separadamente: <code>roi_normal.png</code>, <code>roi_still.png</code> e <code>roi_vsd.png</code>.</li>
+    <li>Validar visualmente se cada recorte contém o gráfico completo e não inclui regiões de outros gráficos.</li>
+  </ul>
+  <p class="note">Atenção: evitar depender apenas de coordenadas fixas de recorte sem justificar a estratégia, pois o requisito pede isolamento automático das regiões.</p>
+
+  <h3>Etapa 3 — Remoção da grade e dos elementos gráficos</h3>
+  <p>Responsável principal: <span class="who">Fellype</span>.</p>
+  <h4>3.1 Remoção da grade</h4>
+  <ul>
+    <li>Converter a ROI para escala de cinza, se necessário.</li>
+    <li>Aplicar limiarização para destacar os elementos gráficos.</li>
+    <li>Identificar linhas horizontais e verticais da grade.</li>
+    <li>Avaliar máscaras morfológicas ou detecção de linhas para separar a grade da curva.</li>
+    <li>Remover as linhas identificadas e salvar o resultado intermediário.</li>
+  </ul>
+  <h4>3.2 Remoção de eixos e textos</h4>
+  <ul>
+    <li>Antes de remover os eixos, registrar a posição deles em pixels (<code>PlotAxes</code>), que será usada na conversão para tempo e amplitude.</li>
+    <li>Remover eixos cartesianos, marcas de escala, números, rótulos e anotações como S1, S2, systole, VSD e SM.</li>
+    <li>Avaliar componentes conectados e linhas longas para identificar elementos que não correspondam à curva.</li>
+    <li>Comparar as imagens antes e depois de cada transformação.</li>
+    <li>Verificar se partes do sinal não foram apagadas.</li>
+  </ul>
+  <p class="note">A limpeza deve preservar a curva. Cada transformação precisa ser validada visualmente, especialmente nas regiões em que o traçado cruza a grade ou se aproxima de textos e eixos.</p>
+
+  <h3>Etapa 4 — Filtragem e extração das curvas</h3>
+  <p>Responsável principal: <span class="who">Beatriz</span>.</p>
+  <ul>
+    <li>Receber a imagem processada e aplicar suavização para reduzir ruídos residuais.</li>
+    <li>Utilizar Sobel ou outro filtro apropriado para auxiliar na identificação da estrutura da curva.</li>
+    <li>Aplicar limiarização, se necessário, e identificar os pixels pertencentes ao traçado.</li>
+    <li>Percorrer a imagem no sentido horizontal e determinar uma coordenada vertical representativa para cada posição horizontal.</li>
+    <li>Construir um vetor numérico com os valores encontrados.</li>
+    <li>Tratar espessura variável, falhas e descontinuidades da curva.</li>
+  </ul>
+  <p class="note">Como a curva pode ocupar vários pixels em uma mesma coluna, o grupo deve definir uma regra para obter um único valor representativo, por exemplo média, mediana ou centro da região detectada. A escolha deve considerar a possibilidade de mais de uma região detectada na mesma coluna.</p>
+
+  <h3>Etapa 5 — Conversão de pixels para tempo e amplitude</h3>
+  <p>Responsáveis: <span class="who">Beatriz</span>, com apoio de <span class="who">Georgiana</span>.</p>
+  <h4>5.1 Conversão do eixo horizontal para tempo</h4>
+  <p>Identificar a duração exata do trecho representado e os limites horizontais do gráfico. Se x<sub>0</sub> é o pixel inicial, x<sub>1</sub> o pixel final e T a duração total, pode-se utilizar:</p>
+  <p class="formula">t(x) = ((x − x<sub>0</sub>) / (x<sub>1</sub> − x<sub>0</sub>)) × T</p>
+  <h4>5.2 Conversão do eixo vertical para amplitude</h4>
+  <p>A coordenada vertical da imagem cresce de cima para baixo; portanto, a orientação deve ser invertida ao converter os pixels para amplitude. Uma transformação linear possível é:</p>
+  <p class="formula">A(y) = A<sub>max</sub> − ((y − y<sub>0</sub>) / (y<sub>1</sub> − y<sub>0</sub>)) × (A<sub>max</sub> − A<sub>min</sub>)</p>
+  <p>Os limites de amplitude devem ser definidos conforme a escala vertical do gráfico. É necessário consultar o artigo original para investigar a escala e as unidades indicadas. A especificação não informa explicitamente os valores de amplitude nem a escala vertical. Os valores encontrados vão para <code>DURATIONS_S</code> e <code>AMPLITUDE_RANGES</code> em <code>src/config.py</code>, com a fonte documentada.</p>
+  <h4>5.3 Reamostragem para 5.000 Hz</h4>
+  <p>Os instantes de amostragem uniformes são definidos por:</p>
+  <p class="formula">t<sub>n</sub> = n / 5000</p>
+  <p>Para uma duração T em segundos, a quantidade de amostras é N = T × 5000.</p>
+  <p>Utilizar interpolação, como interpolação linear, para estimar o valor do sinal nos instantes uniformes exigidos. A reamostragem aumenta a quantidade de amostras, mas não recupera detalhes que não estavam presentes na imagem original.</p>
+
+  <h3>Etapa 6 — Geração dos arquivos de áudio</h3>
+  <p>Responsável principal: <span class="who">Georgiana</span>.</p>
+  <ul>
+    <li>Receber os vetores reamostrados dos três sinais.</li>
+    <li>Normalizar/preparar os valores de amplitude para a faixa representável em PCM de 16 bits com sinal.</li>
+    <li>Converter os dados para PCM de 16 bits.</li>
+    <li>Exportar os arquivos em mono e com frequência de amostragem de 5.000 Hz.</li>
+    <li>Validar parâmetros, duração, integridade e reprodução dos três arquivos.</li>
+  </ul>
+  <p>Arquivos esperados: <code>normal.wav</code>, <code>still.wav</code> e <code>vsd.wav</code>.</p>
+  <p class="note">Bibliotecas de áudio podem ser utilizadas para a exportação (por exemplo, <code>scipy.io.wavfile</code>), respeitando a restrição de implementar a função de correlação sem funções prontas.</p>
+
+  <h2 class="page-break">5. Cronograma de execução</h2>
+  <p>Cronograma considerando o período de 15/11/2026 a 30/11/2026. Situação em 16/11/2026.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Período</th><th>Atividades</th><th>Marco esperado</th><th>Situação</th></tr></thead>
+    <tbody>
+      <tr><td>15–16/11</td><td>Definir equipe e responsáveis; criar repositório e estrutura de pastas; enviar e-mail ao professor; analisar a imagem e o artigo.</td><td>Equipe formalizada e ambiente preparado.</td><td><span class="pill">Concluído</span><br><span class="note">exceto análise do artigo</span></td></tr>
+      <tr><td>17–19/11</td><td>Desenvolver correlação e máscaras (Georgiana); iniciar segmentação (Fellype); estudar extração de curvas e investigar escalas no artigo (Beatriz); preparar módulo de áudio (Georgiana).</td><td>Primeiras versões funcionais dos módulos.</td><td><span class="pill todo">A fazer</span></td></tr>
+      <tr><td>20–22/11</td><td>Finalizar remoção da grade, textos e eixos (Fellype); aplicar filtros e implementar extração (Beatriz); finalizar áudio e testes (Georgiana).</td><td>Três sinais extraídos em formato numérico.</td><td><span class="pill todo">A fazer</span></td></tr>
+      <tr><td>23–25/11</td><td>Implementar interpolação e reamostragem; gerar WAVs; integrar módulos; executar pipeline completo e corrigir falhas.</td><td>Três áudios gerados automaticamente.</td><td><span class="pill todo">A fazer</span></td></tr>
+      <tr><td>26–27/11</td><td>Validar parâmetros e formas de onda; fazer análise auditiva; salvar imagens intermediárias; finalizar relatório, README e código.</td><td>Versão final validada e relatório concluído.</td><td><span class="pill todo">A fazer</span></td></tr>
+      <tr><td>28–29/11</td><td>Ensaiar apresentação; revisar relatório impresso; conferir arquivos; garantir que todos compreendam o projeto.</td><td>Material pronto para apresentação.</td><td><span class="pill todo">A fazer</span></td></tr>
+      <tr><td>30/11</td><td>Entregar os arquivos exigidos conforme as orientações do professor.</td><td>Entrega final.</td><td><span class="pill todo">A fazer</span></td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Meta interna recomendada: concluir a implementação até 25/11, reservando os últimos dias para correções, documentação e apresentação.</p>
+
+  <h2>6. Relatório técnico</h2>
+  <p>O relatório deve ser desenvolvido paralelamente à implementação. A especificação exige as seções abaixo e a inclusão de imagens intermediárias do pipeline.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Seção</th><th>Conteúdo esperado</th></tr></thead>
+    <tbody>
+      <tr><td>1. Introdução</td><td>Contextualização do tema, apresentação do problema, fundamentação teórica e objetivos.</td></tr>
+      <tr><td>2. Materiais e métodos</td><td>Atividades desenvolvidas, ferramentas, algoritmos, máscaras e etapas de processamento.</td></tr>
+      <tr><td>3. Resultados</td><td>Imagens intermediárias, sinais extraídos, formas de onda e arquivos de áudio gerados.</td></tr>
+      <tr><td>4. Discussão</td><td>Problemas e dificuldades encontradas, limitações e análise crítica dos resultados.</td></tr>
+      <tr><td>5. Conclusão</td><td>Síntese do trabalho e avaliação do atendimento aos objetivos.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>6.1 Registros que cada responsável deve guardar</h3>
+  <ul>
+    <li>Imagens originais e imagens antes/depois de cada transformação.</li>
+    <li>Máscaras utilizadas e justificativas para sua escolha.</li>
+    <li>Parâmetros adotados nos algoritmos.</li>
+    <li>Resultados obtidos em cada etapa.</li>
+    <li>Problemas encontrados, tentativas realizadas e soluções adotadas.</li>
+  </ul>
+  <p>As imagens intermediárias devem mostrar, no mínimo, a imagem original, a remoção da grade, a remoção de textos/eixos e o sinal limpo extraído. Elas são salvas em <code>outputs/images/</code> com as funções de <code>src/visualization.py</code>.</p>
+
+  <h2 class="page-break">7. Riscos e pontos de atenção</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Risco / dificuldade</th><th>Possível impacto</th><th>Prevenção / tratamento</th></tr></thead>
+    <tbody>
+      <tr><td>Remoção incompleta da grade</td><td>Ruído na extração da curva.</td><td>Testar estratégias de segmentação e remoção de linhas.</td></tr>
+      <tr><td>Remoção excessiva</td><td>Perda de partes do sinal.</td><td>Comparar imagens antes e depois de cada transformação.</td></tr>
+      <tr><td>Textos confundidos com a curva</td><td>Amostras incorretas.</td><td>Analisar componentes conectados e características geométricas.</td></tr>
+      <tr><td>Curva com espessura variável</td><td>Amplitudes inconsistentes.</td><td>Usar uma regra representativa, como mediana ou centro dos pixels.</td></tr>
+      <tr><td>Escala temporal incorreta</td><td>Duração errada do áudio.</td><td>Consultar o eixo temporal e o artigo original.</td></tr>
+      <tr><td>Escala de amplitude desconhecida</td><td>Amplitude sem correspondência física confiável.</td><td>Investigar unidades e escala no artigo; documentar limitações.</td></tr>
+      <tr><td>Interpolação inadequada</td><td>Distorção do sinal.</td><td>Comparar sinal extraído e sinal reamostrado.</td></tr>
+      <tr><td>Sobrecarga por equipe reduzida (3 pessoas)</td><td>Atraso em algum módulo e na integração.</td><td>Integrar desde cedo; quem terminar antes apoia o módulo mais atrasado; manter os testes de cada módulo atualizados.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>7.1 Cuidado conceitual na reconstrução</h3>
+  <p>A reconstrução não consiste apenas em converter pixels em valores sonoros. É necessário preservar a relação entre posição horizontal e tempo, posição vertical e amplitude, duração original e frequência de amostragem. A imagem possui resolução limitada; portanto, reamostrar para 5 kHz não recupera informações que não foram registradas no traçado visual.</p>
+
+  <h2>8. Integração e comunicação da equipe</h2>
+  <ul>
+    <li>Todos trabalham no mesmo repositório Git (<code>heart-signal-reconstruction</code>).</li>
+    <li>Cada integrante desenvolve em uma branch própria: <code>beatriz/...</code>, <code>fellype/...</code> e <code>georgiana/...</code>.</li>
+    <li>As interfaces entre os módulos já estão declaradas no esqueleto (assinaturas e docstrings em <code>src/</code>); mudanças de assinatura devem ser combinadas com o grupo.</li>
+    <li>Cada módulo possui um arquivo de teste em <code>tests/</code>, hoje marcado como <em>skip</em>; o responsável remove o <em>skip</em> ao implementar.</li>
+    <li>Alterações devem ser integradas na <code>main</code> somente após teste.</li>
+    <li>O pipeline completo deve ser executado regularmente (<code>python -m src.main</code>), não apenas no fim.</li>
+  </ul>
+
+  <h3>8.1 Reuniões sugeridas</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Data</th><th>Objetivo</th><th>Situação</th></tr></thead>
+    <tbody>
+      <tr><td>16/11 (inicial)</td><td>Divisão das atividades e entendimento dos requisitos.</td><td><span class="pill">Concluído</span></td></tr>
+      <tr><td>19/11</td><td>Verificar o funcionamento dos módulos iniciais.</td><td><span class="pill todo">A fazer</span></td></tr>
+      <tr><td>22/11</td><td>Avaliar a extração das curvas.</td><td><span class="pill todo">A fazer</span></td></tr>
+      <tr><td>25/11</td><td>Executar e avaliar o pipeline completo.</td><td><span class="pill todo">A fazer</span></td></tr>
+      <tr><td>28/11</td><td>Revisão final e ensaio da apresentação.</td><td><span class="pill todo">A fazer</span></td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 class="page-break">9. Checklist de entrega</h2>
+  <h3>Organização</h3>
+  <ul class="check">
+    <li class="done">Definir todos os integrantes. <span class="ok">Beatriz, Fellype e Georgiana</span></li>
+    <li class="done">Enviar e-mail ao professor até 16/11. <span class="ok">enviado</span></li>
+    <li class="done">Criar repositório e organizar pastas. <span class="ok">esqueleto criado</span></li>
+    <li class="done">Definir interfaces entre os módulos. <span class="ok">assinaturas declaradas em src/</span></li>
+  </ul>
+  <h3>Implementação</h3>
+  <ul class="check">
+    <li>Implementar correlação 2D do zero. <span class="note">(Georgiana)</span></li>
+    <li>Implementar zero padding. <span class="note">(Georgiana)</span></li>
+    <li>Testar máscaras Gaussiana e Sobel. <span class="note">(Georgiana)</span></li>
+    <li>Segmentar automaticamente as três ROIs. <span class="note">(Fellype)</span></li>
+    <li>Remover grade, eixos, textos e anotações. <span class="note">(Fellype)</span></li>
+    <li>Reduzir ruídos e extrair as curvas. <span class="note">(Beatriz)</span></li>
+    <li>Converter pixels em tempo e amplitude. <span class="note">(Beatriz)</span></li>
+    <li>Implementar interpolação e reamostragem. <span class="note">(Beatriz)</span></li>
+    <li>Gerar os três arquivos WAV automaticamente. <span class="note">(Beatriz · Georgiana)</span></li>
+  </ul>
+  <h3>Validação</h3>
+  <ul class="check">
+    <li>Conferir frequência de 5.000 Hz.</li>
+    <li>Conferir quantização PCM de 16 bits.</li>
+    <li>Conferir áudio mono.</li>
+    <li>Conferir duração dos três arquivos.</li>
+    <li>Comparar as formas de onda.</li>
+    <li>Ouvir e avaliar os três áudios.</li>
+  </ul>
+  <h3>Entregáveis</h3>
+  <ul class="check">
+    <li>Organizar e comentar o código-fonte.</li>
+    <li>Salvar imagens intermediárias.</li>
+    <li>Finalizar relatório técnico em PDF.</li>
+    <li>Preparar relatório impresso.</li>
+    <li>Preparar apresentação.</li>
+    <li>Garantir que todos conheçam o projeto.</li>
+  </ul>
+
+  <h2>10. Recomendações finais</h2>
+  <ul>
+    <li>Priorizar a extração correta da curva: erros na remoção de grade e textos podem comprometer as etapas seguintes.</li>
+    <li>Integrar os módulos desde os primeiros dias: uma função isolada pode falhar ao receber a saída de outro módulo.</li>
+    <li>Reservar tempo para validação: gerar WAVs não basta; é necessário demonstrar que o processo foi automatizado e que os parâmetros estão corretos.</li>
+    <li>Garantir que todos compreendam o projeto completo. A especificação determina que cada integrante esteja familiarizado com o trabalho dos demais e compareça à apresentação.</li>
+  </ul>
+
+  <h2>11. Entregáveis e orientações da especificação</h2>
+  <ul>
+    <li>Código-fonte: scripts comentados e organizados.</li>
+    <li>Relatório técnico: descrição dos algoritmos e máscaras; imagens intermediárias; análise comparativa dos três áudios em forma de onda e resposta audível.</li>
+    <li>Arquivos de áudio: <code>normal.wav</code>, <code>still.wav</code> e <code>vsd.wav</code>.</li>
+    <li>O relatório em PDF e o código-fonte devem ser enviados até o início da primeira aula de apresentação.</li>
+    <li>Um relatório impresso deve ser entregue na apresentação.</li>
+    <li>Todos os integrantes devem comparecer à apresentação.</li>
+  </ul>
+
+  <p class="footer">Documento elaborado com base na especificação do Trabalho Prático de Introdução ao Processamento Digital de Imagens — 2026.2.</p>
+</div>
