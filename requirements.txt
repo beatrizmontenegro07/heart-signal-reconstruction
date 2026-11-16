@@ -1,0 +1,5 @@
+numpy>=1.26
+scipy>=1.11      # somente para exportar WAV (scipy.io.wavfile) — NÃO usar para a correlação
+pillow>=10.0     # leitura/gravação de imagens
+matplotlib>=3.8  # figuras do relatório (antes/depois, formas de onda)
+pytest>=8.0

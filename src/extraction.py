@@ -1,0 +1,144 @@
+"""Filtragem, extração da curva e conversão pixel -> tempo/amplitude + reamostragem.
+
+Responsável: Beatriz.
+
+A filtragem espacial deve usar a correlação própria (src/correlation.py).
+Lembrar: reamostrar para 5 kHz aumenta o número de amostras, mas não recupera
+detalhes que não estavam na imagem.
+"""
+
+import numpy as np
+
+from src.preprocessing import PlotAxes
+
+
+def filter_image(clean: np.ndarray) -> np.ndarray:
+    """Aplica suavização e realce de bordas na imagem limpa.
+
+    Args:
+        clean: imagem binária limpa (saída de preprocessing.clean_roi).
+
+    Returns:
+        Imagem float64 filtrada (mesmas dimensões).
+
+    TODO (Beatriz): implementar.
+        - Converter para float.
+        - correlation.smooth para reduzir ruído residual.
+        - correlation.sobel_magnitude para realçar a estrutura da curva (avaliar
+          se ajuda na extração; documentar a decisão e salvar as imagens).
+    """
+    raise NotImplementedError("filter_image ainda não foi implementada")
+
+
+def threshold_curve(filtered: np.ndarray, threshold: float | None = None) -> np.ndarray:
+    """Limiariza a imagem filtrada para obter os pixels do traçado.
+
+    TODO (Beatriz): implementar (pode reutilizar preprocessing.binarize).
+    """
+    raise NotImplementedError("threshold_curve ainda não foi implementada")
+
+
+def column_runs(column: np.ndarray) -> list[tuple[int, int]]:
+    """Encontra os trechos contínuos de pixels ``True`` em uma coluna.
+
+    Returns:
+        Lista de (início, fim) inclusivos, de cima para baixo.
+
+    TODO (Beatriz): implementar. Necessário para tratar colunas com mais de uma
+        região detectada (curva + resíduo, ou curva muito inclinada).
+    """
+    raise NotImplementedError("column_runs ainda não foi implementada")
+
+
+def trace_curve(binary: np.ndarray, rule: str = "median") -> np.ndarray:
+    """Determina uma coordenada vertical representativa para cada coluna.
+
+    Args:
+        binary: imagem binária com o traçado.
+        rule: regra para colapsar a espessura: "median", "mean" ou "center".
+
+    Returns:
+        Vetor 1D de tamanho W com o y (float) de cada coluna; ``np.nan`` onde não
+        há curva.
+
+    TODO (Beatriz): implementar.
+        - Percorrer as colunas da esquerda para a direita.
+        - Usar column_runs; se houver mais de uma região, escolher a mais próxima
+          do y da coluna anterior (continuidade) — ou unir regiões se a curva for
+          vertical (picos), definindo um critério e documentando-o.
+        - Aplicar a regra escolhida dentro da região selecionada.
+    """
+    raise NotImplementedError("trace_curve ainda não foi implementada")
+
+
+def fill_gaps(y: np.ndarray) -> np.ndarray:
+    """Preenche descontinuidades (``np.nan``) por interpolação linear.
+
+    TODO (Beatriz): implementar.
+        - Interpolar os NaN internos a partir dos vizinhos válidos (np.interp).
+        - Definir o que fazer com NaN nas extremidades (repetir borda / cortar).
+        - Registrar quantos pixels foram preenchidos (útil para o relatório).
+    """
+    raise NotImplementedError("fill_gaps ainda não foi implementada")
+
+
+def pixels_to_time(x: np.ndarray, x0: int, x1: int, duration_s: float) -> np.ndarray:
+    """Mapeia colunas para tempo: t(x) = ((x - x0) / (x1 - x0)) * T.
+
+    TODO (Beatriz): implementar.
+    """
+    raise NotImplementedError("pixels_to_time ainda não foi implementada")
+
+
+def pixels_to_amplitude(
+    y: np.ndarray, y0: int, y1: int, a_min: float, a_max: float
+) -> np.ndarray:
+    """Mapeia linhas para amplitude (invertendo o eixo y):
+
+    A(y) = Amax - ((y - y0) / (y1 - y0)) * (Amax - Amin)
+
+    TODO (Beatriz): implementar.
+    """
+    raise NotImplementedError("pixels_to_amplitude ainda não foi implementada")
+
+
+def resample_uniform(
+    t: np.ndarray, a: np.ndarray, duration_s: float, fs: int
+) -> tuple[np.ndarray, np.ndarray]:
+    """Reamostra o sinal em instantes uniformes t_n = n / fs.
+
+    Args:
+        t: instantes (s) das amostras extraídas (crescentes).
+        a: amplitudes correspondentes.
+        duration_s: duração T do sinal.
+        fs: frequência de amostragem desejada (5000 Hz).
+
+    Returns:
+        (t_uniforme, a_uniforme), com N = round(T * fs) amostras.
+
+    TODO (Beatriz): implementar.
+        - Gerar t_n = n / fs para n = 0..N-1.
+        - Interpolação linear (np.interp) — avaliar se outra interpolação vale a pena
+          e comparar sinal extraído x reamostrado no relatório.
+    """
+    raise NotImplementedError("resample_uniform ainda não foi implementada")
+
+
+def extract_signal(
+    clean: np.ndarray,
+    axes: PlotAxes,
+    duration_s: float,
+    amplitude_range: tuple[float, float],
+    fs: int,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Executa a extração completa de uma ROI limpa.
+
+    Returns:
+        (t, sinal) reamostrados em ``fs``.
+
+    TODO (Beatriz): implementar o encadeamento:
+        filter_image -> threshold_curve -> trace_curve -> fill_gaps
+        -> pixels_to_time / pixels_to_amplitude -> resample_uniform
+        Considerar apenas as colunas entre axes.x0 e axes.x1.
+    """
+    raise NotImplementedError("extract_signal ainda não foi implementada")
