@@ -23,8 +23,7 @@ AUDIO_DIR = OUTPUTS_DIR / "audio"
 # ROIs
 # --------------------------------------------------------------------------- #
 # Ordem em que os gráficos aparecem na Figura 1.
-# TODO (Fellype): confirmar a ordem/disposição real dos gráficos na figura.
-ROI_NAMES = ("normal", "still", "vsd")
+ROI_NAMES = ("roi_normal", "roi_still", "roi_vsd")
 
 # --------------------------------------------------------------------------- #
 # Áudio (valores exigidos pela especificação)
