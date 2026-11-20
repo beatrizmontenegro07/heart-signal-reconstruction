@@ -1,57 +1,116 @@
-"""Testes da correlação 2D e dos kernels. Responsável: Georgiana.
-
-Remover o ``pytestmark`` abaixo quando as funções forem implementadas.
-"""
+"""Testes da correlação 2D e dos kernels. Responsável: Georgiana."""
 
 import numpy as np
 import pytest
 
 from src import correlation
 
-pytestmark = pytest.mark.skip(reason="correlation.py ainda não implementado")
-
 
 def test_zero_pad_shape_and_content():
-    # TODO: imagem 2x3 com pad (1, 2) -> shape (4, 7); centro igual à original;
-    #   bordas todas zero.
-    ...
+    image = np.array([[1, 2, 3],
+                      [4, 5, 6]], dtype=float)
+
+    padded = correlation.zero_pad(image, pad_rows=1, pad_cols=2)
+
+    assert padded.shape == (4, 7)
+    np.testing.assert_array_equal(padded[1:3, 2:5], image)  # imagem no meio
+    assert padded.sum() == image.sum()                      # o resto é zero
 
 
-def test_output_preserves_dimensions():
-    # TODO: para kernels 3x3, 5x5 e 3x5, a saída deve ter o mesmo shape da imagem.
-    ...
+@pytest.mark.parametrize("kernel_shape", [(3, 3), (5, 5), (3, 5)])
+def test_output_preserves_dimensions(kernel_shape):
+    image = np.random.default_rng(0).random((7, 9))
+
+    out = correlation.correlate2d(image, np.ones(kernel_shape))
+
+    assert out.shape == image.shape
 
 
 def test_identity_kernel_returns_same_image():
-    # TODO: kernel [[0,0,0],[0,1,0],[0,0,0]] deve devolver a imagem inalterada.
-    ...
+    image = np.random.default_rng(1).random((6, 8))
+    identity = np.array([[0, 0, 0],
+                         [0, 1, 0],
+                         [0, 0, 0]], dtype=float)
+
+    np.testing.assert_allclose(correlation.correlate2d(image, identity), image)
 
 
 def test_small_matrix_computed_by_hand():
-    # TODO: matriz 3x3 conhecida + kernel 3x3; comparar com valores calculados à mão
-    #   (incluindo os pixels de borda, que dependem do zero padding).
-    ...
+    # Kernel de uns = soma da vizinhança 3x3 (com zeros fora da imagem).
+    image = np.array([[1, 2, 3],
+                      [4, 5, 6],
+                      [7, 8, 9]], dtype=float)
+
+    # Calculado à mão. Ex.: canto (0,0) = 1+2+4+5 = 12; centro = 1+...+9 = 45.
+    expected = np.array([[12, 21, 16],
+                         [27, 45, 33],
+                         [24, 39, 28]], dtype=float)
+
+    np.testing.assert_allclose(correlation.correlate2d(image, np.ones((3, 3))), expected)
 
 
 def test_correlation_does_not_flip_kernel():
-    # TODO: impulso unitário no centro de uma imagem 5x5 correlacionado com um
-    #   kernel assimétrico deve produzir o kernel ROTACIONADO 180° (na convolução
-    #   apareceria o kernel original). Isso prova que o kernel não é invertido.
-    ...
+    # Imagem com um único pixel aceso no centro (impulso).
+    image = np.zeros((5, 5))
+    image[2, 2] = 1.0
+    kernel = np.array([[1, 2, 3],
+                       [4, 5, 6],
+                       [7, 8, 9]], dtype=float)
+
+    out = correlation.correlate2d(image, kernel)
+
+    # Na correlação, a resposta ao impulso é o kernel GIRADO 180°.
+    # (Na convolução apareceria o kernel original.)
+    expected = np.array([[9, 8, 7],
+                         [6, 5, 4],
+                         [3, 2, 1]], dtype=float)
+    np.testing.assert_allclose(out[1:4, 1:4], expected)
+
+
+def test_even_kernel_is_rejected():
+    with pytest.raises(ValueError):
+        correlation.correlate2d(np.ones((4, 4)), np.ones((2, 2)))
 
 
 def test_gaussian_kernel_sums_to_one():
-    # TODO: soma de gaussian_kernel_3x3() == 1 e valores iguais aos do plano.
-    ...
+    g = correlation.gaussian_kernel_3x3()
+
+    np.testing.assert_allclose(g, np.array([[1, 2, 1], [2, 4, 2], [1, 2, 1]]) / 16)
+    assert g.sum() == pytest.approx(1.0)
+
+
+def test_smooth_constant_image_and_padding_effect():
+    out = correlation.smooth(np.ones((5, 5)))
+
+    # No meio, a média de valores iguais continua igual a 1.
+    np.testing.assert_allclose(out[1:-1, 1:-1], 1.0)
+    # No canto, só 4+2+2+1 = 9 dos 16 pesos caem dentro da imagem (o resto é zero).
+    assert out[0, 0] == pytest.approx(9 / 16)
 
 
 def test_sobel_on_vertical_edge():
-    # TODO: imagem com borda vertical (metade 0, metade 1): resposta forte em Sx e
-    #   ~0 em Sy (exceto nas bordas da imagem por causa do zero padding).
-    ...
+    # Metade esquerda preta (0), metade direita branca (1): borda vertical.
+    image = np.zeros((6, 6))
+    image[:, 3:] = 1.0
+
+    gx, gy = correlation.sobel_gradients(image)
+
+    # Ao lado da borda, Gx = 1 + 2 + 1 = 4. Longe da borda, 0.
+    np.testing.assert_allclose(gx[1:-1, 2], 4.0)
+    np.testing.assert_allclose(gx[1:-1, 3], 4.0)
+    np.testing.assert_allclose(gx[1:-1, 0], 0.0)
+    # Não há variação de cima para baixo, então Gy = 0 no interior.
+    np.testing.assert_allclose(gy[1:-1, :], 0.0)
 
 
 def test_matches_reference_implementation():
-    # TODO (opcional): comparar com scipy.signal.correlate2d(mode="same",
-    #   boundary="fill") APENAS como referência no teste — nunca no código do src/.
-    ...
+    # scipy é usado SOMENTE aqui, como gabarito. O código do src/ não o utiliza.
+    from scipy.signal import correlate2d as scipy_correlate2d
+
+    rng = np.random.default_rng(3)
+    image = rng.random((20, 25))
+    kernel = rng.normal(size=(3, 3))
+
+    expected = scipy_correlate2d(image, kernel, mode="same", boundary="fill", fillvalue=0)
+
+    np.testing.assert_allclose(correlation.correlate2d(image, kernel), expected)
