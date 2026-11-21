@@ -147,11 +147,6 @@ def trace_curve(binary: np.ndarray, rule: str = "median") -> np.ndarray:
 
 def fill_gaps(y: np.ndarray) -> np.ndarray:
     """Preenche descontinuidades (``np.nan``) por interpolação linear.
-
-    TODO (Beatriz): implementar.
-        - Interpolar os NaN internos a partir dos vizinhos válidos (np.interp).
-        - Definir o que fazer com NaN nas extremidades (repetir borda / cortar).
-        - Registrar quantos pixels foram preenchidos (útil para o relatório).
     """
     
     y = np.array(y, dtype=np.float64, copy=True)
@@ -253,6 +248,8 @@ def extract_signal(
     duration_s: float,
     amplitude_range: tuple[float, float],
     fs: int,
+    *,
+    threshold: float = 0.5,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Executa a extração completa de uma ROI limpa.
 
@@ -264,4 +261,26 @@ def extract_signal(
         -> pixels_to_time / pixels_to_amplitude -> resample_uniform
         Considerar apenas as colunas entre axes.x0 e axes.x1.
     """
-    raise NotImplementedError("extract_signal ainda não foi implementada")
+    clean = np.asarray(clean)
+    
+    if clean.ndim != 2 or clean.size == 0:
+        raise ValueError("clean deve ser uma imagem 2D não vazia")
+    if not (0 <= axes.x0 < axes.x1 < clean.shape[1]):
+        raise ValueError("axes.x0 e axes.x1 devem delimitar colunas válidas da imagem")
+    if not (0 <= axes.y0 < axes.y1 < clean.shape[0]):
+        raise ValueError("axes.y0 e axes.y1 devem delimitar linhas válidas da imagem")
+
+    x = np.arange(axes.x0, axes.x1 + 1, dtype=np.float64) # vetor com as colunas do gráfico
+    t = pixels_to_time(x, axes.x0, axes.x1, duration_s) # converte cada coluna em tempo
+
+    plot = clean[axes.y0:axes.y1 + 1, axes.x0:axes.x1 + 1] #recorta antes de filtrar para evitar residuos
+    filtered = filter_image(plot, sobel = False) #aplica o filtro. Fazer teste com sobel
+    binary = threshold_curve(filtered, threshold=threshold) #transforma a imagem filtrada em uma mascara binaria
+    y = fill_gaps(trace_curve(binary, rule="median")) #encontra posição vertical da coluna e preenche os gaps
+
+    # Converte coordenadas locais de volta para as posições na imagem original
+    y = y + axes.y0
+    a_min, a_max = amplitude_range
+    amplitude = pixels_to_amplitude(y, axes.y0, axes.y1, a_min, a_max) #converte as posições verticais em amplitudes
+
+    return resample_uniform(t, amplitude, duration_s, fs) #Reamostra o sinal em instantes igualmente espaçados

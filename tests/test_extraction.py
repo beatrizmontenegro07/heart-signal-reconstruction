@@ -1,12 +1,10 @@
-"""Testes de extração, conversão e reamostragem. Responsável: Beatriz.
-
-Os testes ainda em esboço permanecem marcados como skip individualmente.
-"""
+"""Testes de extração, conversão e reamostragem. Responsável: Beatriz."""
 
 import numpy as np
 import pytest
 
 from src import extraction
+from src.preprocessing import PlotAxes
 
 def test_column_runs():
     column = np.array([False, True, True, False, False, True, False])
@@ -93,27 +91,95 @@ def test_fill_gaps_rejects_invalid_input(y):
         extraction.fill_gaps(np.asarray(y))
 
 
-@pytest.mark.skip(reason="teste ainda em esboço")
 def test_pixels_to_time_limits():
-    # TODO: x0 -> 0 s, x1 -> T s, ponto médio -> T/2.
-    ...
+    x = np.array([10, 60, 110], dtype=np.float64)
+
+    t = extraction.pixels_to_time(x, x0=10, x1=110, duration_s=0.75)
+
+    np.testing.assert_allclose(t, [0.0, 0.375, 0.75])
 
 
-@pytest.mark.skip(reason="teste ainda em esboço")
 def test_pixels_to_amplitude_inverts_y():
-    # TODO: y0 -> Amax, y1 -> Amin (eixo y da imagem cresce para baixo).
-    ...
+    y = np.array([20, 60, 100], dtype=np.float64)
+
+    amplitude = extraction.pixels_to_amplitude(
+        y, y0=20, y1=100, a_min=-2.0, a_max=6.0
+    )
+
+    np.testing.assert_allclose(amplitude, [6.0, 2.0, -2.0])
 
 
-@pytest.mark.skip(reason="teste ainda em esboço")
 def test_resample_uniform_length_and_values():
-    # TODO: T = 0.5 s, fs = 5000 -> 2500 amostras; uma reta deve continuar reta
-    #   após a interpolação linear.
-    ...
+    t = np.array([0.0, 0.07, 0.19, 0.5])
+    amplitude = 3 * t - 2
+
+    t_uniform, a_uniform = extraction.resample_uniform(
+        t, amplitude, duration_s=0.5, fs=5000
+    )
+
+    assert t_uniform.shape == a_uniform.shape == (2500,)
+    assert t_uniform.dtype == a_uniform.dtype == np.float64
+    assert t_uniform[0] == 0.0
+    assert t_uniform[-1] == pytest.approx(0.4998)
+    np.testing.assert_allclose(np.diff(t_uniform), 1 / 5000)
+    np.testing.assert_allclose(a_uniform, 3 * t_uniform - 2)
 
 
-@pytest.mark.skip(reason="teste ainda em esboço")
 def test_extract_signal_on_synthetic_sine():
-    # TODO: desenhar uma senoide conhecida numa imagem binária, extrair e comparar
-    #   com a senoide original (erro máximo pequeno).
-    ...
+    clean = np.zeros((121, 301), dtype=bool)
+    axes = PlotAxes(x0=20, x1=280, y0=10, y1=110)
+    x = np.arange(axes.x0, axes.x1 + 1)
+    phase = 4 * np.pi * (x - axes.x0) / (axes.x1 - axes.x0)
+    rows = np.round(60 - 30 * np.sin(phase)).astype(int)
+    for offset in (-1, 0, 1):
+        clean[rows + offset, x] = True
+    original = clean.copy()
+
+    t, signal = extraction.extract_signal(clean, axes, 0.5, (-1, 1), 5000)
+
+    assert t.shape == signal.shape == (2500,)
+    assert t.dtype == signal.dtype == np.float64
+    np.testing.assert_allclose(t, np.arange(2500) / 5000)
+    expected = 0.6 * np.sin(4 * np.pi * t / 0.5)
+    np.testing.assert_allclose(signal, expected, atol=0.04, rtol=0)
+    np.testing.assert_array_equal(clean, original)
+
+
+def test_extract_signal_ignores_outside_ink_and_fills_gaps():
+    clean = np.zeros((21, 31), dtype=bool)
+    axes = PlotAxes(x0=5, x1=25, y0=2, y1=18)
+    clean[:2, :] = True  # Resíduo fora dos limites verticais.
+    clean[:, :5] = True  # Resíduo fora dos limites horizontais.
+    clean[9:12, 5:26] = True
+    clean[9:12, 14:17] = False  # Lacuna no meio da curva.
+
+    t, signal = extraction.extract_signal(clean, axes, 0.1, (-1, 1), 5000)
+
+    assert len(t) == 500
+    np.testing.assert_allclose(signal, 0)
+
+
+def test_extract_signal_accepts_manual_threshold():
+    clean = np.zeros((9, 9), dtype=bool)
+    clean[4, :] = True  # Linha fina: pico suavizado de 0.5.
+    axes = PlotAxes(x0=0, x1=8, y0=0, y1=8)
+
+    _, signal = extraction.extract_signal(
+        clean, axes, 0.1, (-1, 1), 5000, threshold=0.2
+    )
+    np.testing.assert_allclose(signal, 0)
+
+
+@pytest.mark.parametrize("axes", [PlotAxes(-1, 5, 0, 8), PlotAxes(0, 9, 0, 8),
+                                  PlotAxes(5, 5, 0, 8), PlotAxes(0, 8, 0, 9),
+                                  PlotAxes(0, 8, 4, 4)])
+def test_extract_signal_rejects_invalid_axes(axes):
+    with pytest.raises(ValueError):
+        extraction.extract_signal(np.zeros((9, 9), dtype=bool), axes, 0.1, (-1, 1), 5000)
+
+
+def test_extract_signal_rejects_absent_trace():
+    with pytest.raises(ValueError, match="pelo menos um ponto válido"):
+        extraction.extract_signal(
+            np.zeros((9, 9), dtype=bool), PlotAxes(0, 8, 0, 8), 0.1, (-1, 1), 5000
+        )
