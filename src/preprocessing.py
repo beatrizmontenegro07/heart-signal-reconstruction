@@ -9,7 +9,7 @@ principalmente onde o traçado cruza a grade ou passa perto de textos e eixos.
 from dataclasses import dataclass
 from pathlib import Path
 from PIL import Image
-from config import PROCESSED_DIR #importa o caminho do diretório de saída para salvar as imagens processadas
+from config import PROCESSED_DIR, SEGMENTED_DIR #importa o caminho do diretório de saída para salvar as imagens processadas
 
 import numpy as np
 
@@ -121,30 +121,111 @@ def binarize(
         raise ValueError("O limiar deve estar entre 0 e 1.")
 
     # Aplicar limiar fixo
-    return gray <= threshold
+    return gray <= threshold #compara a matriz cinza como limiar e retorna uma matriz booleana (True para pixels escuros, False para pixels claros)
+
+
+#função auxiliar de detect_axes para encontrar linhas retas longas na imagem binária
+def _long_lines(mask: np.ndarray, rel: float = 0.8):
+    """
+    Acha linhas retas longas ao longo do eixo 1 (horizontais em `mask`).
+
+    Mede o comprimento de cada sequência contínua de pixels True e mantém
+    as que têm pelo menos `rel` do maior comprimento encontrado na imagem
+    (critério relativo, sem valor absoluto em pixels).
+
+    Returns:
+        Lista ordenada de linhas, cada uma como (primeiro, ultimo, ext0, ext1):
+        linhas consecutivas ocupadas pelo traço (sua espessura) e a extensão
+        ao longo da outra dimensão.
+    """
+    h, w = mask.shape
+    padded = np.zeros((h, w + 2), dtype=np.int8)
+    padded[:, 1:-1] = mask
+
+    d = np.diff(padded, axis=1)
+    sr, sc = np.nonzero(d == 1)    # início de cada sequência
+    _, ec = np.nonzero(d == -1)    # fim (exclusivo); np.nonzero é row-major,
+                                   # então os pares início/fim ficam alinhados
+    if sc.size == 0:
+        return []
+
+    lengths = ec - sc
+    keep = lengths >= rel * lengths.max()
+    rows, starts, ends = sr[keep], sc[keep], ec[keep]
+
+    uniq = np.unique(rows) # linhas únicas
+    # Agrupa linhas consecutivas (mesmo traço) e calcula a extensão horizontal de cada grupo
+    split_points = [int(i) + 1 for i in np.where(np.diff(uniq) > 2)[0]]
+    groups = np.split(uniq, split_points)  # tolera 1 linha de falha
+
+    lines = []
+    for g in groups:
+        sel = np.isin(rows, g)
+        lines.append((int(g[0]), int(g[-1]),
+                      int(starts[sel].min()), int(ends[sel].max() - 1)))
+    return lines
+
+
+#função auxiliar de detect_axes para escolher o lado inicial e final das linhas detectadas
+def _pick_sides(lines, size):
+    """Devolve (lado_inicial, lado_final); None se o lado não existir."""
+    if not lines:
+        return None, None
+    if len(lines) >= 2:
+        return lines[0], lines[-1]
+    ln = lines[0]
+    #retorna a linha se ela estiver na metade superior (ou esquerda) da imagem, caso contrário retorna None
+    return (ln, None) if (ln[0] + ln[1]) / 2 < size / 2 else (None, ln)
 
 
 def detect_axes(binary: np.ndarray) -> PlotAxes:
-    """Localiza os eixos cartesianos / limites da área de plotagem.
-
-    TODO (Fellype, com Beatriz): implementar.
-        - Eixos costumam ser as linhas mais longas e contínuas (picos nas projeções).
-        - Determinar x0/x1 (extensão do eixo temporal) e y0/y1 (extensão da escala
-          vertical) para usar em extraction.pixels_to_time/amplitude.
-        - Executar ANTES de remover os eixos.
     """
-    raise NotImplementedError("detect_axes ainda não foi implementada")
+    Localiza os limites da área de plotagem (moldura do gráfico).
+    Retorna a borda INTERNA da moldura de cada lado.
+
+    Args:
+        binary: imagem binária (bool).
+    Returns:
+        PlotAxes com os limites da moldura.
+    """
+    h, w = binary.shape
+    mask = binary.astype(bool)
+
+    h_lines = _long_lines(mask)      # linhas horizontais (topo/base)
+    v_lines = _long_lines(mask.T)    # linhas verticais (esquerda/direita)
+
+    top, bottom = _pick_sides(h_lines, h)
+    left, right = _pick_sides(v_lines, w)
+
+    # Borda interna: última linha do traço inicial / primeira do traço final
+    # Se o lado não existe, usa a extensão das linhas perpendiculares
+    x0 = left[1] if left else (min(l[2] for l in h_lines) if h_lines else 0)
+    x1 = right[0] if right else (max(l[3] for l in h_lines) if h_lines else w - 1)
+    y0 = top[1] if top else (min(l[2] for l in v_lines) if v_lines else 0)
+    y1 = bottom[0] if bottom else (max(l[3] for l in v_lines) if v_lines else h - 1)
+
+    return PlotAxes(x0=int(x0), x1=int(x1), y0=int(y0), y1=int(y1))
 
 
 def remove_axes_and_ticks(binary: np.ndarray, axes: PlotAxes) -> np.ndarray:
-    """Remove eixos e marcas de escala (ticks).
-
-    TODO (Fellype): implementar.
-        - Apagar as linhas dos eixos e tudo fora da área de plotagem
-          (região definida por axes), incluindo números da escala.
-        - Remover ticks (segmentos curtos perpendiculares aos eixos).
     """
-    raise NotImplementedError("remove_axes_and_ticks ainda não foi implementada")
+    Zera tudo que está fora (e sobre) a moldura: eixos, ticks e números da escala.
+    Mantém as dimensões originais.
+
+    Args:
+        binary: imagem binária (bool).
+        axes: limites da moldura (PlotAxes).
+    Returns:
+        Imagem binária com a moldura preservada.
+    """
+    result = np.zeros_like(binary)
+    m = 1  # exclui o próprio pixel da linha da moldura
+
+    y_start, y_end = axes.y0 + m, axes.y1 - m + 1
+    x_start, x_end = axes.x0 + m, axes.x1 - m + 1
+
+    result[y_start:y_end, x_start:x_end] = binary[y_start:y_end, x_start:x_end]
+    return result
 
 
 def connected_components(binary: np.ndarray) -> tuple[np.ndarray, int]:
@@ -185,8 +266,7 @@ def clean_roi(
     Args:
         roi_gray: ROI em tons de cinza.
         name: nome da ROI ("normal", "still" ou "vsd"), usado nos arquivos salvos.
-        save_dir: diretório de saída da etapa. Se None, utiliza
-            PROCESSED_DIR / "binarized".
+        save_dir: diretório de saída da etapa. Se None, utiliza PROCESSED_DIR
 
     Returns:
         (imagem_binária_limpa, eixos_detectados).
@@ -202,26 +282,53 @@ def clean_roi(
     # 1. Binarizar a ROI utilizando Otsu
     binary = binarize(roi_gray)
 
-    # 2. Definir o diretório de saída
-    output_dir = (
-        Path(save_dir)
-        if save_dir is not None
-        else PROCESSED_DIR / "binarized"
-    )
+    # 2. Salvar Imagem Binarizada
+    save_image(binary, name, step=1, save_dir=save_dir, step_dir="binarized")
 
-    output_dir.mkdir(parents=True, exist_ok=True)
+    # 3. Detectar os eixos da área de plotagem
+    axes = detect_axes(binary)
 
-    # 3. Converter a matriz booleana para uma imagem convencional:
-    # True (tinta) -> preto
-    # False (fundo) -> branco
-    image_to_save = np.where(binary, 0, 255).astype(np.uint8)
+    # 4. Remover eixos, ticks e tudo fora da área de plotagem
+    binary_no_axes = remove_axes_and_ticks(binary, axes)
 
-    # 4. Salvar a imagem binarizada
-    output_path = output_dir / f"{name}_1_binaria.png"
-
-    Image.fromarray(image_to_save).save(output_path)
+    # 5. Salvar Imagem sem Eixos
+    save_image(binary_no_axes, name, step=2, save_dir=save_dir, step_dir="no_axes")
 
     # TODO: implementar detect_axes(binary) e as etapas seguintes.
     # TODO: retornar os PlotAxes detectados após sua implementação.
 
-    return binary, None
+    return binary, axes  # Retorna a imagem binária limpa e os eixos detectados
+
+def save_image(image: np.ndarray, name: str, step: int, save_dir: str | Path | None = None, step_dir: str | None = None) -> None:
+    """Salva a imagem em tons de cinza ou binária em um arquivo PNG.
+
+    Args:
+        image: imagem em tons de cinza [0, 1] ou binária (bool).
+        name: nome base do arquivo.
+        step: número da etapa (ex.: 1, 2, 3...).
+        save_dir: diretório de saída. Se None, utiliza PROCESSED_DIR.
+        step_dir: subdiretório opcional para organizar etapas (ex.: "binarized", "no_axes").
+            No caso de None, a imagem será salva diretamente em save_dir.
+    """
+
+    # Definir o diretório de saída
+    output_dir = (
+        Path(save_dir)
+        if save_dir is not None
+        else PROCESSED_DIR
+    )
+
+    if step_dir is not None:
+        output_dir = output_dir / step_dir
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    # Converter a imagem para uint8 (0-255)
+    if image.dtype == np.bool_:
+        image_to_save = np.where(image, 0, 255).astype(np.uint8)
+    else:
+        image_to_save = np.clip(np.rint(image * 255), 0, 255).astype(np.uint8)
+
+    # Salvar a imagem
+    output_path = output_dir / f"{name}_{step}.png"
+    Image.fromarray(image_to_save).save(output_path)
