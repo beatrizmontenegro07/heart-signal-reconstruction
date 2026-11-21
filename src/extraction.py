@@ -46,12 +46,20 @@ def filter_image(
     return smoothed
 
 
-def threshold_curve(filtered: np.ndarray, threshold: float | None = None) -> np.ndarray:
-    """Limiariza a imagem filtrada para obter os pixels do traçado.
-
-    TODO (Beatriz): implementar (pode reutilizar preprocessing.binarize).
+def threshold_curve(filtered: np.ndarray, threshold: float) -> np.ndarray:
+    """Limiariza a imagem filtrada para obter os pixels do traçado
     """
-    raise NotImplementedError("threshold_curve ainda não foi implementada")
+    
+    image = np.asarray(filtered, dtype=np.float64)
+    
+    if image.ndim != 2 or image.size == 0:
+        raise ValueError("filtered deve ser uma imagem 2D não vazia")
+    if not np.all(np.isfinite(image)) or np.any(image < 0):
+        raise ValueError("filtered deve conter intensidades finitas e não negativas")
+    if not np.isscalar(threshold) or not np.isfinite(threshold):
+        raise ValueError("threshold deve ser um número finito")
+
+    return image > threshold
 
 
 def column_runs(column: np.ndarray) -> list[tuple[int, int]]:
@@ -60,10 +68,29 @@ def column_runs(column: np.ndarray) -> list[tuple[int, int]]:
     Returns:
         Lista de (início, fim) inclusivos, de cima para baixo.
 
-    TODO (Beatriz): implementar. Necessário para tratar colunas com mais de uma
-        região detectada (curva + resíduo, ou curva muito inclinada).
     """
-    raise NotImplementedError("column_runs ainda não foi implementada")
+    column = np.asarray(column)
+    if column.ndim != 1:
+        raise ValueError("column deve ser um vetor 1D")
+    if not np.all((column == 0) | (column == 1)):
+        raise ValueError("column deve ser binária (0/1 ou bool)")
+
+    runs = []
+    start = None
+    for y, ink in enumerate(column):
+        # Se for um pixel de tinta, marca o início 
+        if ink and start is None:
+            start = y
+        elif not ink and start is not None:
+            # Se não for um com tinta, ele salva o trecho contínuo (início até o pixel de tinta anterior)
+            runs.append((start, y - 1))
+            start = None
+
+    # Se até o final da coluna for tinta, então salva do início até o final
+    if start is not None:
+        runs.append((start, column.size - 1))
+
+    return runs
 
 
 def trace_curve(binary: np.ndarray, rule: str = "median") -> np.ndarray:
