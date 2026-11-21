@@ -9,33 +9,57 @@ detalhes que não estavam na imagem.
 
 import numpy as np
 
+from src import correlation
 from src.preprocessing import PlotAxes
 
 
-def filter_image(clean: np.ndarray) -> np.ndarray:
+def filter_image(
+    clean: np.ndarray, *, sobel: bool = False
+) -> np.ndarray:
     """Aplica suavização e realce de bordas na imagem limpa.
 
     Args:
         clean: imagem binária limpa (saída de preprocessing.clean_roi).
+        sobel: se True, aplica Sobel após a suavização; se False, retorna
+            apenas a imagem suavizada.
 
     Returns:
         Imagem float64 filtrada (mesmas dimensões).
-
-    TODO (Beatriz): implementar.
-        - Converter para float.
-        - correlation.smooth para reduzir ruído residual.
-        - correlation.sobel_magnitude para realçar a estrutura da curva (avaliar
-          se ajuda na extração; documentar a decisão e salvar as imagens).
     """
-    raise NotImplementedError("filter_image ainda não foi implementada")
+    
+    #Converte para float para calculo na filtragem
+    image = np.asarray(clean, dtype=np.float64)
+    
+    if image.ndim != 2 or image.size == 0:
+        raise ValueError("clean deve ser uma imagem 2D não vazia")
+    if not np.all((image == 0) | (image == 1)):
+        raise ValueError("clean deve ser binária (0/1 ou bool, com True = tinta)")
+
+    # True = tinta: o traçado fica com intensidade alta
+    # Ajuda a reduzir ruído residual
+    smoothed = correlation.smooth(image)
+
+    # Sobel realça as duas bordas de um traçado espesso
+    if sobel:
+        return correlation.sobel_magnitude(smoothed)
+
+    return smoothed
 
 
-def threshold_curve(filtered: np.ndarray, threshold: float | None = None) -> np.ndarray:
-    """Limiariza a imagem filtrada para obter os pixels do traçado.
-
-    TODO (Beatriz): implementar (pode reutilizar preprocessing.binarize).
+def threshold_curve(filtered: np.ndarray, threshold: float) -> np.ndarray:
+    """Limiariza a imagem filtrada para obter os pixels do traçado
     """
-    raise NotImplementedError("threshold_curve ainda não foi implementada")
+    
+    image = np.asarray(filtered, dtype=np.float64)
+    
+    if image.ndim != 2 or image.size == 0:
+        raise ValueError("filtered deve ser uma imagem 2D não vazia")
+    if not np.all(np.isfinite(image)) or np.any(image < 0):
+        raise ValueError("filtered deve conter intensidades finitas e não negativas")
+    if not np.isscalar(threshold) or not np.isfinite(threshold):
+        raise ValueError("threshold deve ser um número finito")
+
+    return image > threshold
 
 
 def column_runs(column: np.ndarray) -> list[tuple[int, int]]:
@@ -44,10 +68,29 @@ def column_runs(column: np.ndarray) -> list[tuple[int, int]]:
     Returns:
         Lista de (início, fim) inclusivos, de cima para baixo.
 
-    TODO (Beatriz): implementar. Necessário para tratar colunas com mais de uma
-        região detectada (curva + resíduo, ou curva muito inclinada).
     """
-    raise NotImplementedError("column_runs ainda não foi implementada")
+    column = np.asarray(column)
+    if column.ndim != 1:
+        raise ValueError("column deve ser um vetor 1D")
+    if not np.all((column == 0) | (column == 1)):
+        raise ValueError("column deve ser binária (0/1 ou bool)")
+
+    runs = []
+    start = None
+    for y, ink in enumerate(column):
+        # Se for um pixel de tinta, marca o início 
+        if ink and start is None:
+            start = y
+        elif not ink and start is not None:
+            # Se não for um com tinta, ele salva o trecho contínuo (início até o pixel de tinta anterior)
+            runs.append((start, y - 1))
+            start = None
+
+    # Se até o final da coluna for tinta, então salva do início até o final
+    if start is not None:
+        runs.append((start, column.size - 1))
+
+    return runs
 
 
 def trace_curve(binary: np.ndarray, rule: str = "median") -> np.ndarray:
@@ -61,33 +104,87 @@ def trace_curve(binary: np.ndarray, rule: str = "median") -> np.ndarray:
         Vetor 1D de tamanho W com o y (float) de cada coluna; ``np.nan`` onde não
         há curva.
 
-    TODO (Beatriz): implementar.
-        - Percorrer as colunas da esquerda para a direita.
-        - Usar column_runs; se houver mais de uma região, escolher a mais próxima
-          do y da coluna anterior (continuidade) — ou unir regiões se a curva for
-          vertical (picos), definindo um critério e documentando-o.
-        - Aplicar a regra escolhida dentro da região selecionada.
     """
-    raise NotImplementedError("trace_curve ainda não foi implementada")
+    binary = np.asarray(binary)
+    
+    if binary.ndim != 2 or binary.size == 0:
+        raise ValueError("binary deve ser uma imagem 2D não vazia")
+    if not np.all((binary == 0) | (binary == 1)):
+        raise ValueError("binary deve ser binária (0/1 ou bool)")
+    if rule not in ("median", "mean", "center"):
+        raise ValueError('rule deve ser "median", "mean" ou "center"')
+
+    
+    y_per_column = np.full(binary.shape[1], np.nan, dtype=np.float64) #Cria um vetor com nan de tamanho de quantidade de colunas
+    
+    previous_y = None # ultima posição da curva encontrada
+
+    for x in range(binary.shape[1]):
+        runs = column_runs(binary[:, x]) #seleciona a coluna atual e pega os trechos de tinta dela
+        
+        if not runs: #coluna não tem tinta
+            continue
+
+        if previous_y is None:
+            start, end = max(runs, key=lambda run: run[1] - run[0] + 1) #escolhe trecho com mais pixels
+        else:
+            start, end = min(runs, key=lambda run: (
+                    abs((run[0] + run[1]) / 2 - previous_y), # calcula distancia do centro do trecho e o último y 
+                    -(run[1] - run[0] + 1),), # se for igual, escolhe o trecho de mais pixels
+            )
+
+        if rule == "center":
+            y = (start + end) / 2 #ponto médio
+        else:
+            rows = np.arange(start, end + 1, dtype=np.float64) #vetor com todas as linhas dos trechos
+            y = np.median(rows) if rule == "median" else np.mean(rows) #calcula mediana ou média
+
+        y_per_column[x] = y #salva a posição encontrada na correspondencia de sua coluna
+        previous_y = y #atualiza a referencia
+
+    return y_per_column
 
 
 def fill_gaps(y: np.ndarray) -> np.ndarray:
     """Preenche descontinuidades (``np.nan``) por interpolação linear.
-
-    TODO (Beatriz): implementar.
-        - Interpolar os NaN internos a partir dos vizinhos válidos (np.interp).
-        - Definir o que fazer com NaN nas extremidades (repetir borda / cortar).
-        - Registrar quantos pixels foram preenchidos (útil para o relatório).
     """
-    raise NotImplementedError("fill_gaps ainda não foi implementada")
+    
+    y = np.array(y, dtype=np.float64, copy=True)
+    
+    if y.ndim != 1 or y.size == 0:
+        raise ValueError("y deve ser um vetor 1D não vazio")
+    if np.any(np.isinf(y)):
+        raise ValueError("y não deve conter valores infinitos")
+
+    nan_values = np.isnan(y) #marca com False/True onde tem NaN
+    
+    valid_values = ~nan_values #marca posições que possuem valores validos
+    
+    if not np.any(valid_values):
+        raise ValueError("y deve conter pelo menos um ponto válido para interpolar")
+
+    n_filled = int(np.count_nonzero(nan_values)) #conta quantos elementos são NaN
+    
+    if n_filled:
+        columns = np.arange(y.size) #indices da coluna
+        # interpola internamente e repete as bordas fora do intervalo
+        y[nan_values] = np.interp(columns[nan_values], columns[valid_values], y[valid_values])
+
+    return y
 
 
 def pixels_to_time(x: np.ndarray, x0: int, x1: int, duration_s: float) -> np.ndarray:
     """Mapeia colunas para tempo: t(x) = ((x - x0) / (x1 - x0)) * T.
-
-    TODO (Beatriz): implementar.
     """
-    raise NotImplementedError("pixels_to_time ainda não foi implementada")
+    
+    if x1 <= x0:
+        raise ValueError("x1 deve ser maior que x0")
+    if not np.isfinite(duration_s):
+        raise ValueError("duration_s deve ser finita")
+    if duration_s <= 0:
+        raise ValueError("duration_s deve ser positiva")
+
+    return ((x - x0) / (x1 - x0)) * duration_s
 
 
 def pixels_to_amplitude(
@@ -96,10 +193,18 @@ def pixels_to_amplitude(
     """Mapeia linhas para amplitude (invertendo o eixo y):
 
     A(y) = Amax - ((y - y0) / (y1 - y0)) * (Amax - Amin)
-
-    TODO (Beatriz): implementar.
     """
-    raise NotImplementedError("pixels_to_amplitude ainda não foi implementada")
+    
+    if y1 <= y0:
+        raise ValueError("y1 deve ser maior que y0")
+    if not np.isfinite(a_min):
+        raise ValueError("a_min deve ser finita")
+    if not np.isfinite(a_max):
+        raise ValueError("a_max deve ser finita")
+    if a_max <= a_min:
+        raise ValueError("a_max deve ser maior que a_min")
+
+    return a_max - ((y - y0) / (y1 - y0)) * (a_max - a_min)
 
 
 def resample_uniform(
@@ -116,12 +221,25 @@ def resample_uniform(
     Returns:
         (t_uniforme, a_uniforme), com N = round(T * fs) amostras.
 
-    TODO (Beatriz): implementar.
-        - Gerar t_n = n / fs para n = 0..N-1.
-        - Interpolação linear (np.interp) — avaliar se outra interpolação vale a pena
-          e comparar sinal extraído x reamostrado no relatório.
+    Usa interpolação linear e exige que os tempos originais cubram todos os
+    instantes de saída, evitando repetir amplitudes fora do intervalo conhecido.
     """
-    raise NotImplementedError("resample_uniform ainda não foi implementada")
+
+    if t.size != a.size:
+        raise ValueError("t e a devem ter o mesmo tamanho")
+    if t.size < 2:
+        raise ValueError("t e a devem conter pelo menos dois pontos")
+    if fs <= 0:
+        raise ValueError("fs deve ser positiva")
+
+    n_samples = round(duration_s * fs)
+    if n_samples < 1:
+        raise ValueError("A duração e a frequência devem gerar pelo menos uma amostra")
+
+    t_uniform = np.arange(n_samples) / fs
+    a_uniform = np.interp(t_uniform, t, a)
+    
+    return t_uniform, a_uniform
 
 
 def extract_signal(
@@ -130,6 +248,8 @@ def extract_signal(
     duration_s: float,
     amplitude_range: tuple[float, float],
     fs: int,
+    *,
+    threshold: float = 0.5,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Executa a extração completa de uma ROI limpa.
 
@@ -141,4 +261,26 @@ def extract_signal(
         -> pixels_to_time / pixels_to_amplitude -> resample_uniform
         Considerar apenas as colunas entre axes.x0 e axes.x1.
     """
-    raise NotImplementedError("extract_signal ainda não foi implementada")
+    clean = np.asarray(clean)
+    
+    if clean.ndim != 2 or clean.size == 0:
+        raise ValueError("clean deve ser uma imagem 2D não vazia")
+    if not (0 <= axes.x0 < axes.x1 < clean.shape[1]):
+        raise ValueError("axes.x0 e axes.x1 devem delimitar colunas válidas da imagem")
+    if not (0 <= axes.y0 < axes.y1 < clean.shape[0]):
+        raise ValueError("axes.y0 e axes.y1 devem delimitar linhas válidas da imagem")
+
+    x = np.arange(axes.x0, axes.x1 + 1, dtype=np.float64) # vetor com as colunas do gráfico
+    t = pixels_to_time(x, axes.x0, axes.x1, duration_s) # converte cada coluna em tempo
+
+    plot = clean[axes.y0:axes.y1 + 1, axes.x0:axes.x1 + 1] #recorta antes de filtrar para evitar residuos
+    filtered = filter_image(plot, sobel = False) #aplica o filtro. Fazer teste com sobel
+    binary = threshold_curve(filtered, threshold=threshold) #transforma a imagem filtrada em uma mascara binaria
+    y = fill_gaps(trace_curve(binary, rule="median")) #encontra posição vertical da coluna e preenche os gaps
+
+    # Converte coordenadas locais de volta para as posições na imagem original
+    y = y + axes.y0
+    a_min, a_max = amplitude_range
+    amplitude = pixels_to_amplitude(y, axes.y0, axes.y1, a_min, a_max) #converte as posições verticais em amplitudes
+
+    return resample_uniform(t, amplitude, duration_s, fs) #Reamostra o sinal em instantes igualmente espaçados
