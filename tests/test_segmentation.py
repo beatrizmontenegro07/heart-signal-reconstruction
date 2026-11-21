@@ -1,4 +1,4 @@
-# Testes de segmentação e pré-processamento.
+"""Testes de segmentação e pré-processamento. Responsável: Fellype."""
 
 import numpy as np
 import pytest

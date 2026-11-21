@@ -8,6 +8,8 @@ principalmente onde o traçado cruza a grade ou passa perto de textos e eixos.
 
 from dataclasses import dataclass
 from pathlib import Path
+from PIL import Image
+from config import PROCESSED_DIR #importa o caminho do diretório de saída para salvar as imagens processadas
 
 import numpy as np
 
@@ -31,49 +33,95 @@ class PlotAxes:
     y1: int
 
 
-def binarize(gray: np.ndarray, threshold: float | None = None) -> np.ndarray:
-    """Limiariza a imagem: pixels escuros viram ``True`` (tinta).
+def otsu_threshold(gray: np.ndarray) -> float:
+    """
+    Calcula automaticamente o limiar de Otsu.
+
+    Args:
+        gray: imagem em escala de cinza [0, 1].
+
+    Returns:
+        Limiar calculado, normalizado entre [0, 1].
+    """
+
+    # Converter os valores para 8 bits (0 a 255)
+    pixels = np.rint(gray * 255).astype(np.uint8)
+
+    # Construir o histograma
+    hist = np.bincount(pixels.ravel(), minlength=256).astype(float)
+
+    # Probabilidade de ocorrência de cada intensidade
+    prob = hist / hist.sum()
+
+    intensities = np.arange(256)
+
+    # Probabilidades acumuladas e médias acumuladas
+    weight_background = np.cumsum(prob)
+    mean_background = np.cumsum(prob * intensities)
+
+    total_mean = mean_background[-1]
+
+    # Variância entre as duas classes
+    weight_foreground = 1.0 - weight_background
+
+    denominator = weight_background * weight_foreground
+
+    numerator = (
+        total_mean * weight_background - mean_background
+    ) ** 2
+
+    variance = np.zeros(256)
+
+    valid = denominator > 0
+
+    variance[valid] = numerator[valid] / denominator[valid]
+
+    # Intensidade que maximiza a variância entre classes
+    threshold = np.argmax(variance)
+
+    return threshold / 255.0
+
+#observação: a função binarize também elimina a grade do gráfico, mas não remove os outros elementos.
+def binarize(
+    gray: np.ndarray,
+    threshold: float | None = None
+) -> np.ndarray:
+    """
+    Limiariza a imagem: pixels escuros viram True (tinta).
 
     Args:
         gray: imagem em tons de cinza [0, 1].
-        threshold: limiar fixo; se ``None``, calcular automaticamente.
+        threshold: limiar fixo; se None, utiliza Otsu.
 
     Returns:
         Imagem binária (bool).
-
-    TODO (Fellype): implementar.
-        - Limiar automático sugerido: Otsu (pode ser implementado com o histograma).
-        - Documentar o limiar obtido para cada ROI.
     """
-    raise NotImplementedError("binarize ainda não foi implementada")
 
+    #cria um array de float32 a partir da imagem em tons de cinza
+    gray = np.asarray(gray, dtype=np.float32)
 
-def detect_grid_lines(binary: np.ndarray) -> np.ndarray:
-    """Detecta as linhas horizontais e verticais da grade.
+    if gray.ndim != 2:
+        raise ValueError("A imagem deve ser bidimensional.")
 
-    Returns:
-        Máscara booleana com ``True`` nos pixels pertencentes à grade.
+    if not np.all(np.isfinite(gray)):
+        raise ValueError("A imagem contém valores inválidos.")
 
-    TODO (Fellype): implementar. Ideias (avaliar e documentar):
-        - Abertura morfológica com elementos estruturantes longos e finos
-          (ex.: 1 x L para horizontais, L x 1 para verticais).
-        - Projeções: linhas/colunas com grande quantidade de pixels de tinta.
-        - Diferenciar grade da curva por cor/intensidade, se a grade for mais clara.
-    """
-    raise NotImplementedError("detect_grid_lines ainda não foi implementada")
+    if np.any(gray < 0) or np.any(gray > 1):
+        raise ValueError("Os valores da imagem devem estar entre 0 e 1.")
 
+    # Calcular o limiar automaticamente, se necessário
+    if threshold is None:
+        threshold = otsu_threshold(gray)
 
-def remove_grid(binary: np.ndarray, grid_mask: np.ndarray) -> np.ndarray:
-    """Remove a grade sem apagar a curva.
+        # Utilizar a mesma quantização empregada no cálculo de Otsu
+        pixels = np.rint(gray * 255).astype(np.uint8)
+        return pixels <= round(threshold * 255)
 
-    TODO (Fellype): implementar.
-        - Apagar pixels da máscara de grade.
-        - Reconstituir os pontos onde a curva cruzava a grade (ex.: preencher o pixel
-          se houver curva logo acima/abaixo ou à esquerda/direita, ou fechamento
-          morfológico pequeno).
-        - Salvar resultado intermediário para o relatório.
-    """
-    raise NotImplementedError("remove_grid ainda não foi implementada")
+    if not 0 <= threshold <= 1:
+        raise ValueError("O limiar deve estar entre 0 e 1.")
+
+    # Aplicar limiar fixo
+    return gray <= threshold
 
 
 def detect_axes(binary: np.ndarray) -> PlotAxes:
@@ -131,21 +179,49 @@ def clean_roi(
     roi_gray: np.ndarray,
     name: str,
     save_dir: str | Path | None = None,
-) -> tuple[np.ndarray, PlotAxes]:
+) -> tuple[np.ndarray, PlotAxes | None]:
     """Executa toda a limpeza de uma ROI.
 
     Args:
         roi_gray: ROI em tons de cinza.
         name: nome da ROI ("normal", "still" ou "vsd"), usado nos arquivos salvos.
-        save_dir: se informado, salva as imagens intermediárias de cada etapa.
+        save_dir: diretório de saída da etapa. Se None, utiliza
+            PROCESSED_DIR / "binarized".
 
     Returns:
-        (imagem_binária_limpa, eixos_detectados)
+        (imagem_binária_limpa, eixos_detectados).
+        Os eixos serão None enquanto detect_axes não for implementada.
 
-    TODO (Fellype): implementar o encadeamento:
-        binarize -> detect_axes -> detect_grid_lines -> remove_grid
+    TODO: implementar o encadeamento:
+        binarize -> detect_axes ->
         -> remove_axes_and_ticks -> remove_text_and_annotations
         Salvar cada etapa (ex.: <name>_1_binaria.png, <name>_2_sem_grade.png,
         <name>_3_sem_eixos.png, <name>_4_sem_texto.png).
     """
-    raise NotImplementedError("clean_roi ainda não foi implementada")
+
+    # 1. Binarizar a ROI utilizando Otsu
+    binary = binarize(roi_gray)
+
+    # 2. Definir o diretório de saída
+    output_dir = (
+        Path(save_dir)
+        if save_dir is not None
+        else PROCESSED_DIR / "binarized"
+    )
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    # 3. Converter a matriz booleana para uma imagem convencional:
+    # True (tinta) -> preto
+    # False (fundo) -> branco
+    image_to_save = np.where(binary, 0, 255).astype(np.uint8)
+
+    # 4. Salvar a imagem binarizada
+    output_path = output_dir / f"{name}_1_binaria.png"
+
+    Image.fromarray(image_to_save).save(output_path)
+
+    # TODO: implementar detect_axes(binary) e as etapas seguintes.
+    # TODO: retornar os PlotAxes detectados após sua implementação.
+
+    return binary, None
