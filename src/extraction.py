@@ -104,14 +104,45 @@ def trace_curve(binary: np.ndarray, rule: str = "median") -> np.ndarray:
         Vetor 1D de tamanho W com o y (float) de cada coluna; ``np.nan`` onde não
         há curva.
 
-    TODO (Beatriz): implementar.
-        - Percorrer as colunas da esquerda para a direita.
-        - Usar column_runs; se houver mais de uma região, escolher a mais próxima
-          do y da coluna anterior (continuidade) — ou unir regiões se a curva for
-          vertical (picos), definindo um critério e documentando-o.
-        - Aplicar a regra escolhida dentro da região selecionada.
     """
-    raise NotImplementedError("trace_curve ainda não foi implementada")
+    binary = np.asarray(binary)
+    
+    if binary.ndim != 2 or binary.size == 0:
+        raise ValueError("binary deve ser uma imagem 2D não vazia")
+    if not np.all((binary == 0) | (binary == 1)):
+        raise ValueError("binary deve ser binária (0/1 ou bool)")
+    if rule not in ("median", "mean", "center"):
+        raise ValueError('rule deve ser "median", "mean" ou "center"')
+
+    
+    y_per_column = np.full(binary.shape[1], np.nan, dtype=np.float64) #Cria um vetor com nan de tamanho de quantidade de colunas
+    
+    previous_y = None # ultima posição da curva encontrada
+
+    for x in range(binary.shape[1]):
+        runs = column_runs(binary[:, x]) #seleciona a coluna atual e pega os trechos de tinta dela
+        
+        if not runs: #coluna não tem tinta
+            continue
+
+        if previous_y is None:
+            start, end = max(runs, key=lambda run: run[1] - run[0] + 1) #escolhe trecho com mais pixels
+        else:
+            start, end = min(runs, key=lambda run: (
+                    abs((run[0] + run[1]) / 2 - previous_y), # calcula distancia do centro do trecho e o último y 
+                    -(run[1] - run[0] + 1),), # se for igual, escolhe o trecho de mais pixels
+            )
+
+        if rule == "center":
+            y = (start + end) / 2 #ponto médio
+        else:
+            rows = np.arange(start, end + 1, dtype=np.float64) #vetor com todas as linhas dos trechos
+            y = np.median(rows) if rule == "median" else np.mean(rows) #calcula mediana ou média
+
+        y_per_column[x] = y #salva a posição encontrada na correspondencia de sua coluna
+        previous_y = y #atualiza a referencia
+
+    return y_per_column
 
 
 def fill_gaps(y: np.ndarray) -> np.ndarray:

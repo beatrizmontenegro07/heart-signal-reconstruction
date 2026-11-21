@@ -14,11 +14,57 @@ def test_column_runs():
     assert extraction.column_runs(column) == [(1, 2), (5, 5)]
 
 
-@pytest.mark.skip(reason="teste ainda em esboço")
 def test_trace_curve_on_thick_horizontal_line():
-    # TODO: linha horizontal de 3 px de espessura nas linhas 10-12 -> y = 11 em
-    #   todas as colunas (regra "median").
-    ...
+    binary = np.zeros((20, 8), dtype=bool)
+    binary[10:13, :] = True
+
+    result = extraction.trace_curve(binary, rule="median")
+
+    np.testing.assert_array_equal(result, np.full(8, 11.0))
+    assert result.dtype == np.float64
+
+
+@pytest.mark.parametrize("rule", ["median", "mean", "center"])
+def test_trace_curve_keeps_fractional_center(rule):
+    binary = np.zeros((10, 4), dtype=bool)
+    binary[4:6, :] = True
+    np.testing.assert_array_equal(extraction.trace_curve(binary, rule), [4.5] * 4)
+
+
+def test_trace_curve_follows_continuity_even_after_gap():
+    binary = np.zeros((20, 5), dtype=bool)
+    binary[1, 0] = True  # Resíduo menor que o trecho inicial da curva.
+    binary[10:13, 0] = True
+    binary[11:14, 1] = True
+    binary[1:6, 1] = True  # Resíduo maior, mas longe do y anterior.
+    # Coluna 2 sem tinta.
+    binary[12:15, 3] = True
+    binary[1:6, 3] = True
+    binary[13:16, 4] = True
+    original = binary.copy()
+
+    np.testing.assert_allclose(
+        extraction.trace_curve(binary), [11, 12, np.nan, 13, 14], equal_nan=True
+    )
+    np.testing.assert_array_equal(binary, original)
+
+
+def test_trace_curve_without_ink_returns_nan_for_every_column():
+    result = extraction.trace_curve(np.zeros((6, 4), dtype=bool))
+    assert result.shape == (4,)
+    assert np.isnan(result).all()
+
+
+@pytest.mark.parametrize("binary", [np.zeros(3), np.zeros((0, 3)),
+                                   [[0, 0.5]], [[np.nan]]])
+def test_trace_curve_rejects_invalid_image(binary):
+    with pytest.raises(ValueError):
+        extraction.trace_curve(binary)
+
+
+def test_trace_curve_rejects_unknown_rule():
+    with pytest.raises(ValueError):
+        extraction.trace_curve(np.zeros((4, 5), dtype=bool), rule="unknown")
 
 
 @pytest.mark.skip(reason="teste ainda em esboço")
