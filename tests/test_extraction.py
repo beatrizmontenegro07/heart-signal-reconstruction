@@ -67,10 +67,30 @@ def test_trace_curve_rejects_unknown_rule():
         extraction.trace_curve(np.zeros((4, 5), dtype=bool), rule="unknown")
 
 
-@pytest.mark.skip(reason="teste ainda em esboço")
 def test_fill_gaps_linear():
-    # TODO: [0, nan, nan, 3] -> [0, 1, 2, 3].
-    ...
+    y = np.array([0, np.nan, np.nan, 3])
+
+    np.testing.assert_array_equal(extraction.fill_gaps(y), [0, 1, 2, 3])
+    np.testing.assert_array_equal(y, [0, np.nan, np.nan, 3])
+
+
+@pytest.mark.parametrize("y, expected", [
+    ([np.nan, 2, np.nan, 6, np.nan], [2, 2, 4, 6, 6]),
+    ([np.nan, np.nan, 4, np.nan], [4, 4, 4, 4]),
+    ([1, 2, 3], [1, 2, 3]),
+    ([0], [0]),
+])
+def test_fill_gaps_handles_edges_and_preserves_length(y, expected):
+    result = extraction.fill_gaps(np.asarray(y))
+    np.testing.assert_array_equal(result, expected)
+    assert result.dtype == np.float64
+
+
+@pytest.mark.parametrize("y", [[], [[1, 2]], [np.nan, np.nan],
+                              [0, np.inf], [-np.inf, np.nan]])
+def test_fill_gaps_rejects_invalid_input(y):
+    with pytest.raises(ValueError):
+        extraction.fill_gaps(np.asarray(y))
 
 
 @pytest.mark.skip(reason="teste ainda em esboço")

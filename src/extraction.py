@@ -153,7 +153,29 @@ def fill_gaps(y: np.ndarray) -> np.ndarray:
         - Definir o que fazer com NaN nas extremidades (repetir borda / cortar).
         - Registrar quantos pixels foram preenchidos (útil para o relatório).
     """
-    raise NotImplementedError("fill_gaps ainda não foi implementada")
+    
+    y = np.array(y, dtype=np.float64, copy=True)
+    
+    if y.ndim != 1 or y.size == 0:
+        raise ValueError("y deve ser um vetor 1D não vazio")
+    if np.any(np.isinf(y)):
+        raise ValueError("y não deve conter valores infinitos")
+
+    nan_values = np.isnan(y) #marca com False/True onde tem NaN
+    
+    valid_values = ~nan_values #marca posições que possuem valores validos
+    
+    if not np.any(valid_values):
+        raise ValueError("y deve conter pelo menos um ponto válido para interpolar")
+
+    n_filled = int(np.count_nonzero(nan_values)) #conta quantos elementos são NaN
+    
+    if n_filled:
+        columns = np.arange(y.size) #indices da coluna
+        # interpola internamente e repete as bordas fora do intervalo
+        y[nan_values] = np.interp(columns[nan_values], columns[valid_values], y[valid_values])
+
+    return y
 
 
 def pixels_to_time(x: np.ndarray, x0: int, x1: int, duration_s: float) -> np.ndarray:
