@@ -9,25 +9,41 @@ detalhes que não estavam na imagem.
 
 import numpy as np
 
+from src import correlation
 from src.preprocessing import PlotAxes
 
 
-def filter_image(clean: np.ndarray) -> np.ndarray:
+def filter_image(
+    clean: np.ndarray, *, sobel: bool = False
+) -> np.ndarray:
     """Aplica suavização e realce de bordas na imagem limpa.
 
     Args:
         clean: imagem binária limpa (saída de preprocessing.clean_roi).
+        sobel: se True, aplica Sobel após a suavização; se False, retorna
+            apenas a imagem suavizada.
 
     Returns:
         Imagem float64 filtrada (mesmas dimensões).
-
-    TODO (Beatriz): implementar.
-        - Converter para float.
-        - correlation.smooth para reduzir ruído residual.
-        - correlation.sobel_magnitude para realçar a estrutura da curva (avaliar
-          se ajuda na extração; documentar a decisão e salvar as imagens).
     """
-    raise NotImplementedError("filter_image ainda não foi implementada")
+    
+    #Converte para float para calculo na filtragem
+    image = np.asarray(clean, dtype=np.float64)
+    
+    if image.ndim != 2 or image.size == 0:
+        raise ValueError("clean deve ser uma imagem 2D não vazia")
+    if not np.all((image == 0) | (image == 1)):
+        raise ValueError("clean deve ser binária (0/1 ou bool, com True = tinta)")
+
+    # True = tinta: o traçado fica com intensidade alta
+    # Ajuda a reduzir ruído residual
+    smoothed = correlation.smooth(image)
+
+    # Sobel realça as duas bordas de um traçado espesso
+    if sobel:
+        return correlation.sobel_magnitude(smoothed)
+
+    return smoothed
 
 
 def threshold_curve(filtered: np.ndarray, threshold: float | None = None) -> np.ndarray:
