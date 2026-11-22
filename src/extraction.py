@@ -94,11 +94,14 @@ def column_runs(column: np.ndarray) -> list[tuple[int, int]]:
     return runs
 
 
-def trace_curve(binary: np.ndarray) -> np.ndarray:
-    """Determina uma coordenada vertical representativa para cada coluna.
+def trace_curve(
+    binary: np.ndarray, filtered: np.ndarray
+) -> np.ndarray:
+    """Escolhe um trecho de curva por coluna e calcula sua posição vertical.
 
     Args:
         binary: imagem binária com o traçado.
+        filtered: imagem suavizada em [0, 1], usada como peso na média vertical.
 
     Returns:
         Vetor 1D de tamanho W com o y (float) de cada coluna; ``np.nan`` onde não
@@ -112,14 +115,16 @@ def trace_curve(binary: np.ndarray) -> np.ndarray:
     if not np.all((binary == 0) | (binary == 1)):
         raise ValueError("binary deve ser binária (0/1 ou bool)")
 
-    
+    filtered = np.asarray(filtered, dtype=np.float64)
+    if (filtered.shape != binary.shape or not np.all(np.isfinite(filtered))
+            or np.any(filtered < 0) or np.any(filtered > 1)):
+        raise ValueError("filtered deve ter o mesmo formato de binary e valores finitos em [0, 1]")
+
     y_per_column = np.full(binary.shape[1], np.nan, dtype=np.float64) #Cria um vetor com nan de tamanho de quantidade de colunas
-    
     previous_y = None # ultima posição da curva encontrada
 
     for x in range(binary.shape[1]):
         runs = column_runs(binary[:, x]) #seleciona a coluna atual e pega os trechos de tinta dela
-        
         if not runs: #coluna não tem tinta
             continue
 
@@ -127,11 +132,18 @@ def trace_curve(binary: np.ndarray) -> np.ndarray:
             start, end = max(runs, key=lambda run: run[1] - run[0] + 1) #escolhe trecho com mais pixels
         else:
             start, end = min(runs, key=lambda run: (
-                    abs((run[0] + run[1]) / 2 - previous_y), # calcula distancia do centro do trecho e o último y 
-                    -(run[1] - run[0] + 1),), # se for igual, escolhe o trecho de mais pixels
-            )
+                abs((run[0] + run[1]) / 2 - previous_y),  # calcula distancia do centro do trecho e o último y 
+                -(run[1] - run[0] + 1), # se for igual, escolhe o trecho de mais pixels
+            ))
 
-        y = (start + end) / 2  # Centro do trecho, sem criar vetores auxiliares.
+        rows = np.arange(start, end + 1) #vetor com as posições das linhas nos trechos
+        
+        weights = filtered[start:end + 1, x] #pega as intensidades da imagem filtrada nessas mesmas linhas na coluna x
+        
+        if weights.sum() > 0:
+            y = float(np.average(rows, weights=weights)) #calcula a média ponderada das posições (da mais importancia aos que possuem peso maior)
+        else:
+            y = (start + end) / 2
 
         y_per_column[x] = y #salva a posição encontrada na correspondencia de sua coluna
         previous_y = y #atualiza a referencia
@@ -282,12 +294,11 @@ def extract_signal(
     threshold: float = 0.25,
     max_gap: int = 5,
     max_edge_gap: int = 2,
-) -> tuple[np.ndarray, np.ndarray] | tuple[np.ndarray, np.ndarray, dict]:
+) -> tuple[np.ndarray, np.ndarray]:
     """Executa a extração completa de uma ROI limpa.
 
     Returns:
         (t, sinal) reamostrados em ``fs``.
-
     """
     clean = np.asarray(clean)
     
@@ -304,7 +315,7 @@ def extract_signal(
     plot = clean[axes.y0:axes.y1 + 1, axes.x0:axes.x1 + 1] #recorta antes de filtrar para evitar residuos
     filtered = filter_image(plot)
     binary = plot.astype(bool) & threshold_curve(filtered, threshold=threshold)
-    y_raw = trace_curve(binary)
+    y_raw = trace_curve(binary, filtered=filtered)
     y = fill_gaps(y_raw, max_gap=max_gap, max_edge_gap=max_edge_gap)
 
     # Converte coordenadas locais de volta para as posições na imagem original

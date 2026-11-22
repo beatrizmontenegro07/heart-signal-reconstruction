@@ -15,6 +15,7 @@ DATA_DIR = PROJECT_ROOT / "data"
 ORIGINAL_IMAGE = DATA_DIR / "original" / "Figure1.png"
 PROCESSED_DIR = DATA_DIR / "processed"
 SEGMENTED_DIR = DATA_DIR / "segmented"
+EXTRACTION_DIR = DATA_DIR / "extraction"
 
 OUTPUTS_DIR = PROJECT_ROOT / "outputs"
 IMAGES_DIR = OUTPUTS_DIR / "images"
@@ -44,7 +45,7 @@ DURATIONS_S = {
     "vsd": 0.5,
 }
 
-# Faixa de amplitude (Amin, Amax) de cada gráfico, na unidade do artigo.
+# Faixa de amplitude (Amin, Amax) de cada gráfico
 AMPLITUDE_RANGES = {
     "normal": (-1.0, 1.0),
     "still": (-1.0, 1.0),

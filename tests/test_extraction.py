@@ -17,7 +17,7 @@ def test_trace_curve_on_thick_horizontal_line():
     binary = np.zeros((20, 8), dtype=bool)
     binary[10:13, :] = True
 
-    result = extraction.trace_curve(binary)
+    result = extraction.trace_curve(binary, np.ones_like(binary, dtype=float))
 
     np.testing.assert_array_equal(result, np.full(8, 11.0))
     assert result.dtype == np.float64
@@ -26,7 +26,9 @@ def test_trace_curve_on_thick_horizontal_line():
 def test_trace_curve_keeps_fractional_center():
     binary = np.zeros((10, 4), dtype=bool)
     binary[4:6, :] = True
-    np.testing.assert_array_equal(extraction.trace_curve(binary), [4.5] * 4)
+    np.testing.assert_array_equal(
+        extraction.trace_curve(binary, np.ones_like(binary, dtype=float)), [4.5] * 4,
+    )
 
 
 def test_trace_curve_follows_continuity_even_after_gap():
@@ -42,13 +44,46 @@ def test_trace_curve_follows_continuity_even_after_gap():
     original = binary.copy()
 
     np.testing.assert_allclose(
-        extraction.trace_curve(binary), [11, 12, np.nan, 13, 14], equal_nan=True
+        extraction.trace_curve(binary, np.ones_like(binary, dtype=float)),
+        [11, 12, np.nan, 13, 14], equal_nan=True,
     )
     np.testing.assert_array_equal(binary, original)
 
 
+def test_trace_curve_uses_filtered_weights_inside_the_selected_run():
+    binary = np.zeros((9, 1), dtype=bool)
+    binary[3:6, 0] = True
+    filtered = np.zeros(binary.shape)
+    filtered[3:6, 0] = [0.25, 0.5, 1.0]
+    original = filtered.copy()
+
+    # O centro simples seria 4. O maior peso na linha 5 desloca a média.
+    expected = (3 * 0.25 + 4 * 0.5 + 5 * 1.0) / 1.75
+    np.testing.assert_allclose(extraction.trace_curve(binary, filtered), [expected])
+    np.testing.assert_array_equal(filtered, original)
+
+
+def test_trace_curve_starts_with_largest_run():
+    binary = np.zeros((20, 3), dtype=bool)
+    binary[2, 0] = True
+    binary[10:13, :] = True
+
+    np.testing.assert_allclose(
+        extraction.trace_curve(binary, np.ones_like(binary, dtype=float)), [11, 11, 11],
+    )
+
+
+@pytest.mark.parametrize("filtered", [
+    np.zeros((2, 2)), np.full((3, 3), np.nan),
+    -np.ones((3, 3)), np.full((3, 3), 1.1),
+])
+def test_trace_curve_rejects_invalid_filtered_image(filtered):
+    with pytest.raises(ValueError, match="filtered"):
+        extraction.trace_curve(np.ones((3, 3), dtype=bool), filtered)
+
+
 def test_trace_curve_without_ink_returns_nan_for_every_column():
-    result = extraction.trace_curve(np.zeros((6, 4), dtype=bool))
+    result = extraction.trace_curve(np.zeros((6, 4), dtype=bool), np.zeros((6, 4)))
     assert result.shape == (4,)
     assert np.isnan(result).all()
 
@@ -57,7 +92,7 @@ def test_trace_curve_without_ink_returns_nan_for_every_column():
                                    [[0, 0.5]], [[np.nan]]])
 def test_trace_curve_rejects_invalid_image(binary):
     with pytest.raises(ValueError):
-        extraction.trace_curve(binary)
+        extraction.trace_curve(binary, np.ones_like(binary, dtype=float))
 
 
 def test_fill_gaps_linear():
@@ -200,6 +235,22 @@ def test_extract_signal_preserves_one_pixel_curve(oscillating):
     assert t.shape == signal.shape == (2500,)
     np.testing.assert_allclose(signal, expected)
     np.testing.assert_array_equal(clean, original)
+
+
+def test_extract_signal_preserves_sharp_peak():
+    clean = np.zeros((35, 9), dtype=bool)
+    clean[19:22, :] = True
+    clean[19:22, 3:6] = False
+    clean[4:7, 3:6] = True
+
+    t, signal = extraction.extract_signal(
+        clean, PlotAxes(0, 8, 0, 34), 0.08, (-1, 1), 100,
+    )
+
+    # Cada instante de saída coincide com uma coluna, exceto a última em T.
+    expected_rows = np.array([20, 20, 20, 5, 5, 5, 20, 20])
+    np.testing.assert_allclose(t, np.arange(8) / 100)
+    np.testing.assert_allclose(signal, 1 - 2 * expected_rows / 34)
 
 
 def test_extract_signal_fills_small_edge_gaps():
