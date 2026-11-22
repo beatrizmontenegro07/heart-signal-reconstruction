@@ -12,6 +12,7 @@ from PIL import Image
 from config import PROCESSED_DIR, SEGMENTED_DIR #importa o caminho do diretório de saída para salvar as imagens processadas
 
 import numpy as np
+import cv2
 
 
 @dataclass(frozen=True)
@@ -231,29 +232,76 @@ def remove_axes_and_ticks(binary: np.ndarray, axes: PlotAxes) -> np.ndarray:
 def connected_components(binary: np.ndarray) -> tuple[np.ndarray, int]:
     """Rotula os componentes conectados (vizinhança-8).
 
+    Args:
+        binary: imagem binária (bool).
     Returns:
         (labels, n): matriz de rótulos (0 = fundo, 1..n = componentes) e a
         quantidade de componentes.
-
-    TODO (Fellype): implementar (BFS/DFS ou union-find), ou justificar o uso de
-        uma biblioteca (ex.: scipy.ndimage.label) — a restrição de "não usar
-        funções prontas" vale apenas para a correlação.
     """
-    raise NotImplementedError("connected_components ainda não foi implementada")
+    #cria uma máscara booleana a partir da imagem binária
+    mask = binary.astype(bool) #cria uma máscara booleana a partir da imagem binária
+
+    #chama a função connectedComponents do OpenCV para rotular os componentes conectados na máscara
+    n_total, labels = cv2.connectedComponents(
+        mask.astype(np.uint8), connectivity=8
+    )
+    return labels.astype(np.int32), n_total - 1  # remove o fundo da contagem
 
 
 def remove_text_and_annotations(binary: np.ndarray) -> np.ndarray:
     """Remove textos e anotações (S1, S2, systole, VSD, SM, rótulos...).
 
-    TODO (Fellype): implementar.
-        - Rotular componentes com connected_components.
-        - Calcular características geométricas de cada um (área, largura, altura,
-          razão de aspecto, extensão horizontal).
-        - Manter o(s) componente(s) da curva (geralmente o mais largo, que atravessa
-          quase toda a ROI) e remover componentes pequenos/compactos (letras).
-        - Cuidado com trechos da curva que se fragmentaram após remover a grade.
+    Estratégia:
+      1. Rotula os componentes conectados.
+      2. A curva é o componente de maior extensão horizontal.
+      3. Mantém também pedaços da curva que se fragmentaram: componentes
+         largos o bastante (relativo à curva) ou que cruzam a linha de base
+         da curva. Letras, "Normalized" e ticks ficam de fora.
+
+    Mantém as dimensões originais da imagem.
+
+    Args:
+        binary: imagem binária (bool).
+    Returns:
+        Imagem binária com textos e anotações removidos.
     """
-    raise NotImplementedError("remove_text_and_annotations ainda não foi implementada")
+    mask = binary.astype(bool) #cria uma máscara booleana a partir da imagem binária
+    labels, n = connected_components(mask) #rotula os componentes conectados na máscara binária
+
+    if n == 0:
+        return np.zeros_like(binary) #se não houver componentes, retorna uma imagem vazia
+
+    # Caixa delimitadora de cada componente
+    ys, xs = np.nonzero(labels)
+    lab = labels[ys, xs]
+
+    #calcula os limites de cada componente (mínimo e máximo em x e y)
+    x_min = np.full(n + 1, np.iinfo(np.int32).max, dtype=np.int64)
+    x_max = np.full(n + 1, -1, dtype=np.int64)
+    y_min = np.full(n + 1, np.iinfo(np.int32).max, dtype=np.int64)
+    y_max = np.full(n + 1, -1, dtype=np.int64)
+    np.minimum.at(x_min, lab, xs)
+    np.maximum.at(x_max, lab, xs)
+    np.minimum.at(y_min, lab, ys)
+    np.maximum.at(y_max, lab, ys)
+
+    width = x_max - x_min + 1
+    width[0] = 0  # fundo nunca é candidato
+
+    # Curva principal: a mais larga
+    main = int(np.argmax(width))
+
+    # Linha de base da curva: mediana das linhas ocupadas por ela
+    baseline = np.float64(np.median(ys[lab == main]))
+
+    ids = np.arange(n + 1)
+    is_wide = width >= 0.2 * width[main]                      # trecho grande
+    crosses_baseline = (y_min <= baseline) & (y_max >= baseline)  # fragmento da curva
+    keep = (ids == main) | is_wide | crosses_baseline
+    keep[0] = False
+
+    return np.where(keep[labels], binary, np.zeros_like(binary))
+
 
 
 def clean_roi(
@@ -270,13 +318,6 @@ def clean_roi(
 
     Returns:
         (imagem_binária_limpa, eixos_detectados).
-        Os eixos serão None enquanto detect_axes não for implementada.
-
-    TODO: implementar o encadeamento:
-        binarize -> detect_axes ->
-        -> remove_axes_and_ticks -> remove_text_and_annotations
-        Salvar cada etapa (ex.: <name>_1_binaria.png, <name>_2_sem_grade.png,
-        <name>_3_sem_eixos.png, <name>_4_sem_texto.png).
     """
 
     # 1. Binarizar a ROI utilizando Otsu
@@ -294,8 +335,11 @@ def clean_roi(
     # 5. Salvar Imagem sem Eixos
     save_image(binary_no_axes, name, step=2, save_dir=save_dir, step_dir="no_axes")
 
-    # TODO: implementar detect_axes(binary) e as etapas seguintes.
-    # TODO: retornar os PlotAxes detectados após sua implementação.
+    # 6. Remover textos e anotações
+    binary_cleaned = remove_text_and_annotations(binary_no_axes)
+
+    # 7. Salvar Imagem Limpa
+    save_image(binary_cleaned, name, step=3, save_dir=save_dir, step_dir="cleaned")
 
     return binary, axes  # Retorna a imagem binária limpa e os eixos detectados
 

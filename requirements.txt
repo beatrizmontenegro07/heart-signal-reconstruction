@@ -3,3 +3,4 @@ scipy>=1.11      # somente para exportar WAV (scipy.io.wavfile) — NÃO usar pa
 pillow>=10.0     # leitura/gravação de imagens
 matplotlib>=3.8  # figuras do relatório (antes/depois, formas de onda)
 pytest>=8.0
+opencv-python>=5.1 # processamento de imagens
