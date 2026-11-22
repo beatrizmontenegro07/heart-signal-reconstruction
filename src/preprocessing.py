@@ -344,7 +344,7 @@ def clean_roi(
     # 7. Salvar Imagem Limpa
     save_image(binary_cleaned, name, step=3, save_dir=save_dir, step_dir="cleaned")
 
-    return binary, axes  # Retorna a imagem binária limpa e os eixos detectados
+    return binary_cleaned, axes  # Retorna a imagem binária limpa e os eixos detectados
 
 def save_image(image: np.ndarray, name: str, step: int, save_dir: str | Path | None = None, step_dir: str | None = None) -> None:
     """Salva a imagem em tons de cinza ou binária em um arquivo PNG.
