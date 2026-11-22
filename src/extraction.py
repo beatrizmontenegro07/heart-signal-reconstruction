@@ -129,6 +129,12 @@ def trace_curve(
         if not runs: #coluna não tem tinta
             continue
 
+        # Critério relativo: não elimina um traço fino se ele estiver sozinho.
+        # Com vários trechos, ignora os muito menores que o maior candidato.
+        max_length = max(end - start + 1 for start, end in runs)
+        runs = [(start, end) for start, end in runs
+                if end - start + 1 >= 0.25 * max_length]
+
         if previous_y is None:
             start, end = max(runs, key=lambda run: run[1] - run[0] + 1) #escolhe trecho com mais pixels
         else:
