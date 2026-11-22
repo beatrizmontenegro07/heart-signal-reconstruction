@@ -23,8 +23,7 @@ AUDIO_DIR = OUTPUTS_DIR / "audio"
 # --------------------------------------------------------------------------- #
 # ROIs
 # --------------------------------------------------------------------------- #
-# Ordem em que os gráficos aparecem na Figura 1.
-ROI_NAMES = ("roi_normal", "roi_still", "roi_vsd")
+ROI_NAMES = ("normal", "still", "vsd")
 
 # --------------------------------------------------------------------------- #
 # Áudio (valores exigidos pela especificação)
@@ -36,20 +35,18 @@ N_CHANNELS = 1          # mono
 # --------------------------------------------------------------------------- #
 # Escalas dos gráficos
 # --------------------------------------------------------------------------- #
-# Duração (em segundos) do trecho representado em cada gráfico.
-# TODO (Beatriz): obter pelo eixo temporal da figura e/ou pelo artigo original.
-#   Documentar a fonte do valor no relatório.
+# Duração em segundos, lida no eixo horizontal de data/original/Figure1.png:
+# normal: 5.665 a 6.165 s; still: 1.345 a 1.845 s; vsd: 1.085 a 1.585 s.
+# Diferença to tempo final - inicial de cada: 0.5s
 DURATIONS_S = {
-    "normal": None,
-    "still": None,
-    "vsd": None,
+    "normal": 0.5,
+    "still": 0.5,
+    "vsd": 0.5,
 }
 
 # Faixa de amplitude (Amin, Amax) de cada gráfico, na unidade do artigo.
-# TODO (Beatriz): investigar escala/unidade vertical no artigo. Se não houver
-#   escala, usar faixa normalizada (ex.: (-1.0, 1.0)) e registrar a limitação.
 AMPLITUDE_RANGES = {
-    "normal": None,
-    "still": None,
-    "vsd": None,
+    "normal": (-1.0, 1.0),
+    "still": (-1.0, 1.0),
+    "vsd": (-1.0, 1.0),
 }
