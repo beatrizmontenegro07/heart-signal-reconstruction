@@ -6,6 +6,7 @@ import pytest
 from src import extraction
 from src.preprocessing import PlotAxes
 
+
 def test_column_runs():
     column = np.array([False, True, True, False, False, True, False])
 
@@ -16,17 +17,16 @@ def test_trace_curve_on_thick_horizontal_line():
     binary = np.zeros((20, 8), dtype=bool)
     binary[10:13, :] = True
 
-    result = extraction.trace_curve(binary, rule="median")
+    result = extraction.trace_curve(binary)
 
     np.testing.assert_array_equal(result, np.full(8, 11.0))
     assert result.dtype == np.float64
 
 
-@pytest.mark.parametrize("rule", ["median", "mean", "center"])
-def test_trace_curve_keeps_fractional_center(rule):
+def test_trace_curve_keeps_fractional_center():
     binary = np.zeros((10, 4), dtype=bool)
     binary[4:6, :] = True
-    np.testing.assert_array_equal(extraction.trace_curve(binary, rule), [4.5] * 4)
+    np.testing.assert_array_equal(extraction.trace_curve(binary), [4.5] * 4)
 
 
 def test_trace_curve_follows_continuity_even_after_gap():
@@ -60,21 +60,18 @@ def test_trace_curve_rejects_invalid_image(binary):
         extraction.trace_curve(binary)
 
 
-def test_trace_curve_rejects_unknown_rule():
-    with pytest.raises(ValueError):
-        extraction.trace_curve(np.zeros((4, 5), dtype=bool), rule="unknown")
-
-
 def test_fill_gaps_linear():
     y = np.array([0, np.nan, np.nan, 3])
 
-    np.testing.assert_array_equal(extraction.fill_gaps(y), [0, 1, 2, 3])
+    np.testing.assert_array_equal(
+        extraction.fill_gaps(y, min_valid_fraction=0.5), [0, 1, 2, 3]
+    )
     np.testing.assert_array_equal(y, [0, np.nan, np.nan, 3])
 
 
 @pytest.mark.parametrize("y, expected", [
-    ([np.nan, 2, np.nan, 6, np.nan], [2, 2, 4, 6, 6]),
-    ([np.nan, np.nan, 4, np.nan], [4, 4, 4, 4]),
+    ([np.nan, 2, 3, 4, 5], [2, 2, 3, 4, 5]),
+    ([1, 2, 3, 4, np.nan], [1, 2, 3, 4, 4]),
     ([1, 2, 3], [1, 2, 3]),
     ([0], [0]),
 ])
@@ -183,3 +180,129 @@ def test_extract_signal_rejects_absent_trace():
         extraction.extract_signal(
             np.zeros((9, 9), dtype=bool), PlotAxes(0, 8, 0, 8), 0.1, (-1, 1), 5000
         )
+
+
+@pytest.mark.parametrize("oscillating", [False, True])
+def test_extract_signal_preserves_one_pixel_curve(oscillating):
+    clean = np.zeros((41, 61), dtype=bool)
+    x = np.arange(61)
+    rows = (np.rint(20 - 12 * np.sin(2 * np.pi * x / 8)).astype(int)
+            if oscillating else np.full(61, 20))
+    rows[30] = 3  # Pico estreito, que não deve desaparecer na filtragem.
+    clean[rows, x] = True
+
+    original = clean.copy()
+    t, signal = extraction.extract_signal(
+        clean, PlotAxes(0, 60, 0, 40), 0.5, (-1, 1), 5000,
+    )
+
+    expected = np.interp(t, x / 60 * 0.5, 1 - rows / 20)
+    assert t.shape == signal.shape == (2500,)
+    np.testing.assert_allclose(signal, expected)
+    np.testing.assert_array_equal(clean, original)
+
+
+def test_extract_signal_fills_small_edge_gaps():
+    clean = np.zeros((21, 31), dtype=bool)
+    clean[9:12, 6:25] = True
+    t, signal = extraction.extract_signal(
+        clean, PlotAxes(5, 25, 2, 18), 0.1, (-1, 1), 5000,
+    )
+    assert t.shape == signal.shape == (500,)
+    np.testing.assert_allclose(signal, 0)
+
+
+@pytest.mark.parametrize("y, message", [
+    ([np.nan, 2, np.nan], "dois pontos"),
+    ([0, np.nan, 2, np.nan, 4], "colunas válidas"),
+    ([0] * 20 + [np.nan] * 6 + [1] * 20, "Lacuna muito grande"),
+    ([np.nan] * 3 + [1] * 20, "Lacuna muito grande"),
+    ([1] * 20 + [np.nan] * 3, "Lacuna muito grande"),
+])
+def test_fill_gaps_rejects_large_or_insufficient_regions(y, message):
+    with pytest.raises(ValueError, match=message):
+        extraction.fill_gaps(y)
+
+
+def test_fill_gaps_allows_adjusting_limit():
+    y = [0] * 20 + [np.nan] * 6 + [7] * 20
+    result = extraction.fill_gaps(y, max_gap=6)
+    np.testing.assert_allclose(result[20:26], [1, 2, 3, 4, 5, 6])
+
+
+@pytest.mark.parametrize("threshold, expected", [
+    (0, [[False, True, True]]),
+    (0.25, [[False, True, True]]),
+    (0.5, [[False, False, True]]),
+])
+def test_threshold_curve_includes_equal_values_and_excludes_background(threshold, expected):
+    filtered = np.array([[0.0, 0.25, 0.5]])
+    result = extraction.threshold_curve(filtered, threshold)
+    assert result.dtype == np.bool_
+    np.testing.assert_array_equal(result, expected)
+
+
+@pytest.mark.parametrize("threshold", [-0.1, np.nan, np.inf, [0.25]])
+def test_threshold_curve_rejects_invalid_threshold(threshold):
+    with pytest.raises(ValueError):
+        extraction.threshold_curve(np.ones((3, 3)), threshold)
+
+
+@pytest.mark.parametrize("options", [
+    {"max_gap": -1}, {"max_gap": 1.5}, {"max_edge_gap": True},
+    {"min_valid_fraction": np.nan}, {"min_valid_fraction": 1.1},
+])
+def test_fill_gaps_rejects_invalid_limits(options):
+    with pytest.raises(ValueError):
+        extraction.fill_gaps([1, 2, 3], **options)
+
+
+@pytest.mark.parametrize("at_edge", [False, True])
+def test_extract_signal_respects_configurable_gap_limits(at_edge):
+    clean = np.zeros((21, 51), dtype=bool)
+    clean[9:12, :] = True
+    if at_edge:
+        clean[:, :3] = False
+        options = {"max_edge_gap": 3}
+    else:
+        clean[:, 20:26] = False
+        options = {"max_gap": 6}
+    axes = PlotAxes(0, 50, 0, 20)
+
+    with pytest.raises(ValueError, match="Lacuna muito grande"):
+        extraction.extract_signal(clean, axes, 0.5, (-1, 1), 5000)
+
+    t, signal = extraction.extract_signal(clean, axes, 0.5, (-1, 1), 5000, **options)
+    assert t.size == signal.size == 2500
+    np.testing.assert_allclose(signal, 0)
+
+
+@pytest.mark.parametrize("t, a, duration, fs", [
+    ([[0, 0.5]], [0, 1], 0.5, 5000),
+    ([0, 0.5], [0, np.nan], 0.5, 5000),
+    ([0, np.inf], [0, 1], 0.5, 5000),
+    ([0, 0, 0.5], [0, 1, 2], 0.5, 5000),
+    ([0.5, 0], [0, 1], 0.5, 5000),
+    ([0.1, 0.5], [0, 1], 0.5, 5000),
+    ([0, 0.3], [0, 1], 0.5, 5000),
+    ([0, 0.5], [0, 1], -0.5, 5000),
+    ([0, 0.5], [0, 1], np.nan, 5000),
+    ([0, 0.5], [0, 1], 0.5, 5000.5),
+    ([0, 0.5], [0, 1], 0.5, True),
+])
+def test_resample_uniform_rejects_invalid_input(t, a, duration, fs):
+    with pytest.raises(ValueError):
+        extraction.resample_uniform(t, a, duration, fs)
+
+
+@pytest.mark.parametrize("rounding_error", [False, True])
+def test_resample_uniform_accepts_coverage_to_last_output_sample(rounding_error):
+    # O último instante é 0.4 s para um áudio de 0.5 s a 10 Hz.
+    t = np.array([0.0, 0.4])
+    if rounding_error:
+        t[0] = np.nextafter(0.0, 1.0)
+        t[-1] = np.nextafter(0.4, 0.0)
+
+    t_uniform, signal = extraction.resample_uniform(t, [0, 4], 0.5, 10)
+    np.testing.assert_allclose(t_uniform, [0, 0.1, 0.2, 0.3, 0.4])
+    np.testing.assert_allclose(signal, [0, 1, 2, 3, 4])
