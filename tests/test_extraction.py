@@ -73,6 +73,27 @@ def test_trace_curve_starts_with_largest_run():
     )
 
 
+def test_trace_curve_ignores_tiny_fragment_near_previous_position():
+    binary = np.zeros((220, 2), dtype=bool)
+    binary[100, 0] = True
+    binary[54, 1] = True  # Mais próximo do ponto anterior, mas tem só um pixel.
+    binary[107:198, 1] = True  # Trecho de 91 pixels, como no pico do VSD.
+
+    np.testing.assert_allclose(
+        extraction.trace_curve(binary, extraction.filter_image(binary)), [100, 152],
+    )
+
+
+def test_trace_curve_keeps_fragment_at_quarter_of_largest_run():
+    binary = np.zeros((20, 2), dtype=bool)
+    binary[10, :] = True
+    binary[1:5, 1] = True  # Um pixel é exatamente 25% dos quatro pixels.
+
+    np.testing.assert_allclose(
+        extraction.trace_curve(binary, np.ones_like(binary, dtype=float)), [10, 10],
+    )
+
+
 @pytest.mark.parametrize("filtered", [
     np.zeros((2, 2)), np.full((3, 3), np.nan),
     -np.ones((3, 3)), np.full((3, 3), 1.1),

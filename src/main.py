@@ -86,13 +86,11 @@ def run_pipeline(image_path: Path, output_dir: Path) -> dict[str, Path]:
 
     Returns:
         Dicionário ``{nome_roi: caminho_do_wav}``.
-
-    Salva os WAVs em output_dir/audio e as imagens em output_dir/images,
-    incluindo os recortes, as etapas de limpeza e as formas de onda.
     """
     output_dir = Path(output_dir)
     images_dir = output_dir / "images"
     audio_dir = output_dir / "audio"
+    repeated_dir = audio_dir / config.REPEATED_AUDIO_DIR.name
 
     gray = segmentation.load_image(image_path)
     rois = segmentation.segment_rois(gray)
@@ -120,6 +118,14 @@ def run_pipeline(image_path: Path, output_dir: Path) -> dict[str, Path]:
         wav_paths[name] = wav_path
         duration_s = len(signal) / config.SAMPLE_RATE_HZ
         print(f"{name}: {duration_s:.3f} s, {len(signal)} amostras -> {wav_path}")
+
+        repeated_path = audio.export_repeated_signal(
+            signal, repeated_dir / f"{name}_repetido.wav", config.SAMPLE_RATE_HZ,
+            repetitions=config.AUDIO_REPETITIONS,
+            pause_s=config.AUDIO_PAUSE_S,
+            output_rate=config.LISTENING_SAMPLE_RATE_HZ,
+        )
+        print(f"  Escuta com {config.AUDIO_REPETITIONS} repetições -> {repeated_path}")
 
     visualization.plot_waveforms(signals, images_dir / "waveforms.png")
     return wav_paths

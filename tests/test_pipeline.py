@@ -19,13 +19,23 @@ def test_pipeline_generates_three_valid_wavs(tmp_path):
         info = audio.read_wav_info(path)
         assert info["n_samples"] == round(config.DURATIONS_S[name] * 5000)
 
+        repeated_path = output_dir / "audio" / config.REPEATED_AUDIO_DIR.name / f"{name}_repetido.wav"
+        repeated_duration = (
+            config.DURATIONS_S[name] * config.AUDIO_REPETITIONS
+            + config.AUDIO_PAUSE_S * (config.AUDIO_REPETITIONS - 1)
+        )
+        audio.validate_wav(
+            repeated_path, config.LISTENING_SAMPLE_RATE_HZ,
+            expected_duration_s=repeated_duration,
+        )
+
         images_dir = output_dir / "images"
         for relative_path in (
-            f"rois/roi_{name}.png",
-            f"binarized/{name}_1.png",
-            f"no_axes/{name}_2.png",
-            f"cleaned/{name}_3.png",
-            f"{name}_curve_overlay.png",
+            f"{config.SEGMENTED_DIR.name}/roi_{name}.png",
+            f"{config.PROCESSED_DIR.name}/binarized/{name}_1.png",
+            f"{config.PROCESSED_DIR.name}/no_axes/{name}_2.png",
+            f"{config.PROCESSED_DIR.name}/cleaned/{name}_3.png",
+            f"{config.EXTRACTION_DIR.name}/{name}_curve_overlay.png",
         ):
             assert (images_dir / relative_path).is_file()
 

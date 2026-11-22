@@ -20,6 +20,7 @@ EXTRACTION_DIR = DATA_DIR / "extraction"
 OUTPUTS_DIR = PROJECT_ROOT / "outputs"
 IMAGES_DIR = OUTPUTS_DIR / "images"
 AUDIO_DIR = OUTPUTS_DIR / "audio"
+REPEATED_AUDIO_DIR = AUDIO_DIR / "repetidos"
 
 # --------------------------------------------------------------------------- #
 # ROIs
@@ -32,6 +33,11 @@ ROI_NAMES = ("normal", "still", "vsd")
 SAMPLE_RATE_HZ = 5000   # fs = 5 kHz
 BITS_PER_SAMPLE = 16    # PCM 16 bits com sinal
 N_CHANNELS = 1          # mono
+
+# Cópias adicionais para escuta, sem alterar os WAVs de 5 kHz do trabalho.
+LISTENING_SAMPLE_RATE_HZ = 44100
+AUDIO_REPETITIONS = 8
+AUDIO_PAUSE_S = 0.25  # silêncio somente entre as repetições
 
 # --------------------------------------------------------------------------- #
 # Escalas dos gráficos
