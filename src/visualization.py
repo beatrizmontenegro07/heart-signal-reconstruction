@@ -9,17 +9,29 @@ textos/eixos e o sinal limpo extraído.
 from pathlib import Path
 
 import numpy as np
+from PIL import Image
 
 
 def save_image(image: np.ndarray, path: str | Path) -> None:
-    """Salva uma imagem (cinza [0,1], binária ou float qualquer) como PNG.
+    """Salva a imagem em tons de cinza ou binária em um arquivo PNG.
 
-    TODO (Beatriz): implementar.
-        - bool: True (tinta) -> preto, False -> branco.
-        - float fora de [0,1] (ex.: saída do Sobel): normalizar min-max antes.
-        - Converter para uint8 e salvar (Pillow). Criar a pasta se necessário.
+    Args:
+        image: imagem em tons de cinza [0, 1] ou binária (bool).
+        path: caminho completo do arquivo PNG. A pasta é criada se necessário.
     """
-    raise NotImplementedError("save_image ainda não foi implementada")
+
+    # Criar o diretório de saída
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+    # Converter a imagem para uint8 (0-255)
+    if image.dtype == np.bool_:
+        image_to_save = np.where(image, 0, 255).astype(np.uint8)
+    else:
+        image_to_save = np.clip(np.rint(image * 255), 0, 255).astype(np.uint8)
+
+    # Salvar a imagem
+    Image.fromarray(image_to_save).save(path, format="PNG")
 
 
 def save_before_after(

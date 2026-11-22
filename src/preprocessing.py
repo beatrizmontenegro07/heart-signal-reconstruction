@@ -8,11 +8,13 @@ principalmente onde o traçado cruza a grade ou passa perto de textos e eixos.
 
 from dataclasses import dataclass
 from pathlib import Path
-from PIL import Image
+
 try:
-    from .config import PROCESSED_DIR, SEGMENTED_DIR
+    from .config import PROCESSED_DIR
+    from .visualization import save_image
 except ImportError:
-    from config import PROCESSED_DIR, SEGMENTED_DIR
+    from config import PROCESSED_DIR
+    from visualization import save_image
 
 import numpy as np
 import cv2
@@ -322,12 +324,14 @@ def clean_roi(
     Returns:
         (imagem_binária_limpa, eixos_detectados).
     """
+    
+    output_dir = Path(save_dir) if save_dir is not None else PROCESSED_DIR
 
     # 1. Binarizar a ROI utilizando Otsu
     binary = binarize(roi_gray)
 
     # 2. Salvar Imagem Binarizada
-    save_image(binary, name, step=1, save_dir=save_dir, step_dir="binarized")
+    save_image(binary, output_dir / "binarized" / f"{name}_1.png")
 
     # 3. Detectar os eixos da área de plotagem
     axes = detect_axes(binary)
@@ -336,46 +340,12 @@ def clean_roi(
     binary_no_axes = remove_axes_and_ticks(binary, axes)
 
     # 5. Salvar Imagem sem Eixos
-    save_image(binary_no_axes, name, step=2, save_dir=save_dir, step_dir="no_axes")
+    save_image(binary_no_axes, output_dir / "no_axes" / f"{name}_2.png")
 
     # 6. Remover textos e anotações
     binary_cleaned = remove_text_and_annotations(binary_no_axes)
 
     # 7. Salvar Imagem Limpa
-    save_image(binary_cleaned, name, step=3, save_dir=save_dir, step_dir="cleaned")
+    save_image(binary_cleaned, output_dir / "cleaned" / f"{name}_3.png")
 
     return binary_cleaned, axes  # Retorna a imagem binária limpa e os eixos detectados
-
-def save_image(image: np.ndarray, name: str, step: int, save_dir: str | Path | None = None, step_dir: str | None = None) -> None:
-    """Salva a imagem em tons de cinza ou binária em um arquivo PNG.
-
-    Args:
-        image: imagem em tons de cinza [0, 1] ou binária (bool).
-        name: nome base do arquivo.
-        step: número da etapa (ex.: 1, 2, 3...).
-        save_dir: diretório de saída. Se None, utiliza PROCESSED_DIR.
-        step_dir: subdiretório opcional para organizar etapas (ex.: "binarized", "no_axes").
-            No caso de None, a imagem será salva diretamente em save_dir.
-    """
-
-    # Definir o diretório de saída
-    output_dir = (
-        Path(save_dir)
-        if save_dir is not None
-        else PROCESSED_DIR
-    )
-
-    if step_dir is not None:
-        output_dir = output_dir / step_dir
-
-    output_dir.mkdir(parents=True, exist_ok=True)
-
-    # Converter a imagem para uint8 (0-255)
-    if image.dtype == np.bool_:
-        image_to_save = np.where(image, 0, 255).astype(np.uint8)
-    else:
-        image_to_save = np.clip(np.rint(image * 255), 0, 255).astype(np.uint8)
-
-    # Salvar a imagem
-    output_path = output_dir / f"{name}_{step}.png"
-    Image.fromarray(image_to_save).save(output_path)
