@@ -63,7 +63,9 @@ def process_roi(
         raise ValueError(f"Defina AMPLITUDE_RANGES['{name}'] no config antes de processar a ROI")
 
     images_dir = Path(images_dir)
-    clean, axes = preprocessing.clean_roi(roi_gray, name, save_dir=images_dir)
+    clean, axes = preprocessing.clean_roi(
+        roi_gray, name, save_dir=images_dir / config.PROCESSED_DIR.name,
+    )
     if axes is None:
         raise ValueError(f"Não foi possível detectar os eixos da ROI '{name}'")
 
@@ -71,6 +73,9 @@ def process_roi(
     t, signal = extraction.extract_signal(
         clean, axes, duration_s, amplitude_range, config.SAMPLE_RATE_HZ,
         threshold=threshold,
+        name=name,
+        save_dir=images_dir / config.EXTRACTION_DIR.name,
+        roi_gray=roi_gray,
     )
 
     return t, signal
@@ -92,7 +97,10 @@ def run_pipeline(image_path: Path, output_dir: Path) -> dict[str, Path]:
     gray = segmentation.load_image(image_path)
     rois = segmentation.segment_rois(gray)
     visualization.save_image(gray, images_dir / "original.png")
-    segmentation.save_rois(rois, images_dir / "rois")
+    for name, roi in rois.items():
+        visualization.save_image(
+            roi, images_dir / config.SEGMENTED_DIR.name / f"roi_{name}.png",
+        )
 
     signals = {}
     wav_paths = {}

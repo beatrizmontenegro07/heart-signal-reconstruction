@@ -19,8 +19,7 @@ Cada pessoa documenta e testa o próprio módulo.
 ```
 heart-signal-reconstruction/
 ├── data/
-│   ├── original/Figure1.png   # colocar aqui a Figura 1 do artigo
-│   └── processed/             # ROIs e intermediários gerados
+│   └── original/Figure1.png   # Figura 1 do artigo
 ├── docs/                      # plano de trabalho
 ├── src/
 │   ├── config.py              # caminhos, fs, durações e escalas
@@ -68,6 +67,32 @@ pip install -r requirements.txt
 python -m src.main          # executa o pipeline completo
 pytest                      # executa os testes
 ```
+
+As imagens são geradas automaticamente com as funções de `visualization`:
+
+```text
+outputs/
+├── audio/                         # normal.wav, still.wav, vsd.wav
+└── images/
+    ├── original.png               # entrada em tons de cinza
+    ├── segmented/                 # ROIs salvas com save_image
+    ├── processed/
+    │   ├── binarized/
+    │   ├── no_axes/
+    │   ├── cleaned/
+    │   └── comparisons/           # antes/depois de cada etapa de limpeza
+    ├── extraction/                # filtro, máscara, comparativo, sobreposição e onda individual
+    └── waveforms.png              # comparação dos sinais antes da normalização de áudio
+```
+
+A sobreposição reaproveita a curva já calculada, nas coordenadas da ROI original,
+e mantém as lacunas anteriores à interpolação para conferência. A imagem filtrada
+é exibida com tinta escura sobre fundo branco; essa inversão é apenas visual.
+
+Os caminhos padrão estão em `src/config.py`. Use `python -m src.main --out outro_diretorio`
+para salvar toda a execução em outro local. Ao chamar `extract_signal` diretamente,
+informe `save_dir` para gerar as figuras; sem esse argumento, a função apenas
+retorna o tempo e o sinal.
 
 ## Fluxo de trabalho
 

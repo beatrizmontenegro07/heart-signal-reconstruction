@@ -357,3 +357,45 @@ def test_resample_uniform_accepts_coverage_to_last_output_sample(rounding_error)
     t_uniform, signal = extraction.resample_uniform(t, [0, 4], 0.5, 10)
     np.testing.assert_allclose(t_uniform, [0, 0.1, 0.2, 0.3, 0.4])
     np.testing.assert_allclose(signal, [0, 1, 2, 3, 4])
+
+
+def test_extract_signal_saves_overlay_in_original_roi_coordinates(tmp_path, monkeypatch):
+    clean = np.zeros((21, 31), dtype=bool)
+    clean[9:12, 6:25] = True
+    roi = np.ones(clean.shape)
+    roi[clean] = 0.2
+    axes = PlotAxes(5, 25, 2, 18)
+    expected_t, expected_signal = extraction.extract_signal(clean, axes, 0.1, (-1, 1), 5000)
+    overlay = extraction.visualization.plot_signal_over_roi
+    calls = []
+
+    def capture_overlay(image, y, path):
+        calls.append((image.copy(), y.copy()))
+        overlay(image, y, path)
+
+    monkeypatch.setattr(extraction.visualization, "plot_signal_over_roi", capture_overlay)
+    t, signal = extraction.extract_signal(
+        clean, axes, 0.1, (-1, 1), 5000,
+        name="normal", save_dir=tmp_path, roi_gray=roi,
+    )
+
+    # Salvar figuras preserva o sinal e usa a origem da ROI, não a do recorte.
+    np.testing.assert_array_equal(t, expected_t)
+    np.testing.assert_array_equal(signal, expected_signal)
+    assert len(calls) == 1
+    image, y = calls[0]
+    np.testing.assert_array_equal(image, roi)
+    assert y.shape == (roi.shape[1],)
+    np.testing.assert_allclose(y[6:25], 10)
+    assert np.isnan(y[:6]).all() and np.isnan(y[25:]).all()
+    for suffix in ("filtered", "mask", "filter_comparison", "curve_overlay", "waveform"):
+        assert (tmp_path / f"normal_{suffix}.png").is_file()
+
+
+def test_extract_signal_rejects_overlay_image_with_wrong_shape(tmp_path):
+    with pytest.raises(ValueError, match="roi_gray"):
+        extraction.extract_signal(
+            np.zeros((9, 9), dtype=bool), PlotAxes(0, 8, 0, 8), 0.1, (-1, 1), 5000,
+            save_dir=tmp_path, roi_gray=np.ones((10, 9)),
+        )
+    assert not list(tmp_path.iterdir())

@@ -7,9 +7,10 @@ Lembrar: reamostrar para 5 kHz aumenta o número de amostras, mas não recupera
 detalhes que não estavam na imagem.
 """
 
+from pathlib import Path
 import numpy as np
 
-from src import correlation
+from src import correlation, visualization
 from src.preprocessing import PlotAxes
 
 
@@ -294,6 +295,9 @@ def extract_signal(
     threshold: float = 0.25,
     max_gap: int = 5,
     max_edge_gap: int = 2,
+    name: str = "signal",
+    save_dir: str | Path | None = None,
+    roi_gray: np.ndarray | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Executa a extração completa de uma ROI limpa.
 
@@ -304,6 +308,10 @@ def extract_signal(
     
     if clean.ndim != 2 or clean.size == 0:
         raise ValueError("clean deve ser uma imagem 2D não vazia")
+    if roi_gray is not None:
+        roi_gray = np.asarray(roi_gray)
+        if roi_gray.shape != clean.shape:
+            raise ValueError("roi_gray deve ter as mesmas dimensões de clean")
     if not (0 <= axes.x0 < axes.x1 < clean.shape[1]):
         raise ValueError("axes.x0 e axes.x1 devem delimitar colunas válidas da imagem")
     if not (0 <= axes.y0 < axes.y1 < clean.shape[0]):
@@ -323,4 +331,29 @@ def extract_signal(
     a_min, a_max = amplitude_range
     amplitude = pixels_to_amplitude(y, axes.y0, axes.y1, a_min, a_max) #converte as posições verticais em amplitudes
 
-    return resample_uniform(t, amplitude, duration_s, fs) #Reamostra o sinal em instantes igualmente espaçados
+    t_uniform, signal = resample_uniform(t, amplitude, duration_s, fs)
+
+    if save_dir is not None:
+        output_dir = Path(save_dir)
+        # Inverte apenas para exibição: tinta escura sobre fundo branco.
+        visualization.save_image(1.0 - filtered, output_dir / f"{name}_filtered.png")
+        visualization.save_image(binary, output_dir / f"{name}_mask.png")
+        visualization.save_before_after(
+            plot.astype(bool), 1.0 - filtered,
+            output_dir / f"{name}_filter_comparison.png",
+            title=f"{name}: suavização Gaussiana",
+        )
+
+        # Usa a curva já calculada, antes do preenchimento das falhas
+        # Corrige a origem do recorte para desenhar sobre a ROI completa
+        y_per_column = np.full(clean.shape[1], np.nan, dtype=np.float64)
+        y_per_column[axes.x0:axes.x1 + 1] = y_raw + axes.y0
+        visualization.plot_signal_over_roi(
+            roi_gray if roi_gray is not None else clean,
+            y_per_column, output_dir / f"{name}_curve_overlay.png",
+        )
+        visualization.plot_waveforms(
+            {name: (t_uniform, signal)}, output_dir / f"{name}_waveform.png",
+        )
+
+    return t_uniform, signal

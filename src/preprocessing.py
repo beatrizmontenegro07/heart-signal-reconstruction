@@ -11,10 +11,10 @@ from pathlib import Path
 
 try:
     from .config import PROCESSED_DIR
-    from .visualization import save_image
+    from .visualization import save_before_after, save_image
 except ImportError:
     from config import PROCESSED_DIR
-    from visualization import save_image
+    from visualization import save_before_after, save_image
 
 import numpy as np
 import cv2
@@ -332,6 +332,11 @@ def clean_roi(
 
     # 2. Salvar Imagem Binarizada
     save_image(binary, output_dir / "binarized" / f"{name}_1.png")
+    save_before_after(
+        roi_gray, binary,
+        output_dir / "comparisons" / f"{name}_1_binarization.png",
+        title=f"{name}: binarização e remoção da grade clara",
+    )
 
     # 3. Detectar os eixos da área de plotagem
     axes = detect_axes(binary)
@@ -341,11 +346,21 @@ def clean_roi(
 
     # 5. Salvar Imagem sem Eixos
     save_image(binary_no_axes, output_dir / "no_axes" / f"{name}_2.png")
+    save_before_after(
+        binary, binary_no_axes,
+        output_dir / "comparisons" / f"{name}_2_axes.png",
+        title=f"{name}: remoção de eixos e marcas de escala",
+    )
 
     # 6. Remover textos e anotações
     binary_cleaned = remove_text_and_annotations(binary_no_axes)
 
     # 7. Salvar Imagem Limpa
     save_image(binary_cleaned, output_dir / "cleaned" / f"{name}_3.png")
+    save_before_after(
+        binary_no_axes, binary_cleaned,
+        output_dir / "comparisons" / f"{name}_3_text.png",
+        title=f"{name}: remoção de textos e anotações",
+    )
 
     return binary_cleaned, axes  # Retorna a imagem binária limpa e os eixos detectados
