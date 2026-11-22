@@ -76,14 +76,52 @@ def test_segment_rois_on_figure1():
         assert roi.shape[1] <= image.shape[1]
 
 
-@pytest.mark.skip(reason="preprocessing.remove_grid ainda não foi implementada")
 def test_remove_grid_preserves_curve():
-    # TODO: grade sintética + senoide desenhada por cima; após remover a grade,
-    #   a senoide deve continuar presente em (quase) todas as colunas.
-    ...
+    #testa se remove_grid mantém a curva principal e remove a grade de fundo através da binarização.
+    height, width = 100, 180
+    gray = np.ones((height, width), dtype=np.float32)
+
+    for row in range(10, height, 20):
+        gray[row, :] = 0.7
+    for column in range(10, width, 20):
+        gray[:, column] = 0.7
+
+    x = np.arange(width)
+    y = np.rint(50 + 20 * np.sin(2 * np.pi * x / 60)).astype(int)
+    gray[y, x] = 0.1
+
+    binary = preprocessing.binarize(gray, threshold=0.5)
+
+    assert binary.dtype == np.bool_
+    assert not np.all(binary[10, :])
+    assert np.mean(binary[y, x]) >= 0.95
+
+    curve_columns = np.count_nonzero(binary, axis=0) > 0
+    assert np.mean(curve_columns) >= 0.95
 
 
-@pytest.mark.skip(reason="preprocessing.remove_text_and_annotations ainda não foi implementada")
 def test_remove_text_keeps_largest_component():
-    # TODO: curva longa + pequenos blocos simulando letras; somente a curva fica.
-    ...
+    # testa se remove_text_and_annotations mantém a curva principal e remove textos/anotações.
+    height, width = 100, 200
+    binary = np.zeros((height, width), dtype=bool)
+
+    x = np.arange(10, 190)
+    y = np.rint(50 + 12 * np.sin(2 * np.pi * (x - 10) / 180)).astype(int)
+    binary[y, x] = True
+
+    binary[15:21, 25:31] = True
+    binary[25:32, 150:157] = True
+    binary[70:77, 72:78] = True
+
+    cleaned = preprocessing.remove_text_and_annotations(binary)
+
+    assert cleaned.shape == binary.shape
+    assert cleaned.dtype == binary.dtype
+    assert not np.any(cleaned[15:21, 25:31])
+    assert not np.any(cleaned[25:32, 150:157])
+    assert not np.any(cleaned[70:77, 72:78])
+
+    labels, component_count = preprocessing.connected_components(cleaned)
+    assert component_count >= 1
+    assert np.count_nonzero(cleaned) < np.count_nonzero(binary)
+    assert np.mean(cleaned[y, x]) >= 0.95

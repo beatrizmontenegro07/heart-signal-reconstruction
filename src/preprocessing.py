@@ -9,7 +9,10 @@ principalmente onde o traçado cruza a grade ou passa perto de textos e eixos.
 from dataclasses import dataclass
 from pathlib import Path
 from PIL import Image
-from config import PROCESSED_DIR, SEGMENTED_DIR #importa o caminho do diretório de saída para salvar as imagens processadas
+try:
+    from .config import PROCESSED_DIR, SEGMENTED_DIR
+except ImportError:
+    from config import PROCESSED_DIR, SEGMENTED_DIR
 
 import numpy as np
 import cv2
