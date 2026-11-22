@@ -104,3 +104,35 @@ def export_signal(signal: np.ndarray, path: str | Path, sample_rate: int) -> Pat
     write_wav(path, pcm, sample_rate)
     validate_wav(path, sample_rate, expected_duration_s=len(pcm) / sample_rate)
     return Path(path)
+
+
+def export_repeated_signal(
+    signal: np.ndarray,
+    path: str | Path,
+    source_rate: int,
+    *,
+    repetitions: int = 8,
+    pause_s: float = 0,
+    output_rate: int = 44100,
+) -> Path:
+    """Exporta uma cópia para escuta com repetições e pausas entre elas.
+
+    """
+    x = np.asarray(signal, dtype=np.float64)
+
+    x = prepare_amplitudes(x)
+    n_samples = round(len(x) / source_rate * output_rate)
+    if n_samples < 1:
+        raise ValueError("O trecho é curto demais para a taxa de saída")
+    source_t = np.arange(len(x)) / source_rate
+    output_t = np.arange(n_samples) / output_rate
+    clip = to_pcm16(np.interp(output_t, source_t, x))
+
+    pause = np.zeros(round(pause_s * output_rate), dtype=np.int16)
+    repeated = np.tile(np.concatenate([clip, pause]), repetitions)
+    if pause.size:
+        repeated = repeated[:-pause.size]  # não acrescenta pausa após a última cópia
+
+    write_wav(path, repeated, output_rate)
+    validate_wav(path, output_rate, expected_duration_s=len(repeated) / output_rate)
+    return Path(path)

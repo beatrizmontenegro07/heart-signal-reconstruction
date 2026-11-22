@@ -75,3 +75,32 @@ def test_export_signal_end_to_end(tmp_path):
     audio.validate_wav(path, FS, expected_duration_s=0.5)
     _, data = wavfile.read(path)
     assert np.max(np.abs(data)) == pytest.approx(0.95 * 32767, abs=1)
+
+
+@pytest.mark.parametrize("repetitions, pause_s", [(1, 0.25), (3, 0), (3, 0.25)])
+def test_repeated_signal_preserves_pitch_and_inserts_only_internal_pauses(
+    tmp_path, repetitions, pause_s,
+):
+    signal = _sine()
+    original = signal.copy()
+    path = audio.export_repeated_signal(
+        signal, tmp_path / "repetido.wav", FS,
+        repetitions=repetitions, pause_s=pause_s,
+    )
+    rate, data = wavfile.read(path)
+    clip_size = 22050  # 0.5 s a 44100 Hz
+    pause_size = round(pause_s * rate)
+    expected_size = repetitions * clip_size + (repetitions - 1) * pause_size
+    assert rate == 44100
+    assert data.dtype == np.int16 and data.ndim == 1
+    assert len(data) == expected_size
+    for index in range(repetitions):
+        start = index * (clip_size + pause_size)
+        np.testing.assert_array_equal(data[start:start + clip_size], data[:clip_size])
+        if index < repetitions - 1:
+            assert np.all(data[start + clip_size:start + clip_size + pause_size] == 0)
+
+    spectrum = np.abs(np.fft.rfft(data[:clip_size].astype(float)))
+    frequencies = np.fft.rfftfreq(clip_size, 1 / rate)
+    assert frequencies[np.argmax(spectrum)] == pytest.approx(50)
+    np.testing.assert_array_equal(signal, original)

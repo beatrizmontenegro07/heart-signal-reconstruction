@@ -228,30 +228,3 @@ def segment_rois(gray: np.ndarray) -> dict[str, np.ndarray]:
         segmented_dict[name] = crop(gray, box)
         
     return segmented_dict
-
-
-def save_rois(rois: dict[str, np.ndarray], out_dir: str | Path) -> None:
-    """Salva cada ROI como ``roi_<nome>.png`` (roi_normal.png, roi_still.png, roi_vsd.png).
-
-    Args:
-        rois: Dicionário contendo os nomes das ROIs e seus respectivos arrays NumPy.
-        out_dir: Caminho para o diretório de destino onde as imagens serão salvas.
-    """
-    # Converte o diretório de saída para um objeto Path e garante que ele exista
-    out_path = Path(out_dir)
-    out_path.mkdir(parents=True, exist_ok=True)
-    
-    for name, roi_array in rois.items():
-        # Como os arrays estão normalizados em float64 [0, 1], 
-        # multiplicamos por 255 e convertemos para uint8 para o Pillow salvar corretamente
-        img_uint8 = (roi_array * 255).astype(np.uint8)
-        
-        # Cria a imagem a partir do array NumPy
-        img = Image.fromarray(img_uint8)
-        
-        # Define o nome do arquivo no padrão exigido: roi_<nome>.png
-        file_path = out_path / f"roi_{name}.png"
-        
-        # Salva o arquivo no disco
-        img.save(file_path)
-

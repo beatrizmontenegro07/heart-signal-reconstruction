@@ -15,16 +15,17 @@ DATA_DIR = PROJECT_ROOT / "data"
 ORIGINAL_IMAGE = DATA_DIR / "original" / "Figure1.png"
 PROCESSED_DIR = DATA_DIR / "processed"
 SEGMENTED_DIR = DATA_DIR / "segmented"
+EXTRACTION_DIR = DATA_DIR / "extraction"
 
 OUTPUTS_DIR = PROJECT_ROOT / "outputs"
 IMAGES_DIR = OUTPUTS_DIR / "images"
 AUDIO_DIR = OUTPUTS_DIR / "audio"
+REPEATED_AUDIO_DIR = AUDIO_DIR / "repetidos"
 
 # --------------------------------------------------------------------------- #
 # ROIs
 # --------------------------------------------------------------------------- #
-# Ordem em que os gráficos aparecem na Figura 1.
-ROI_NAMES = ("roi_normal", "roi_still", "roi_vsd")
+ROI_NAMES = ("normal", "still", "vsd")
 
 # --------------------------------------------------------------------------- #
 # Áudio (valores exigidos pela especificação)
@@ -33,23 +34,26 @@ SAMPLE_RATE_HZ = 5000   # fs = 5 kHz
 BITS_PER_SAMPLE = 16    # PCM 16 bits com sinal
 N_CHANNELS = 1          # mono
 
+# Cópias adicionais para escuta, sem alterar os WAVs de 5 kHz do trabalho.
+LISTENING_SAMPLE_RATE_HZ = 44100
+AUDIO_REPETITIONS = 8
+AUDIO_PAUSE_S = 0.25  # silêncio somente entre as repetições
+
 # --------------------------------------------------------------------------- #
 # Escalas dos gráficos
 # --------------------------------------------------------------------------- #
-# Duração (em segundos) do trecho representado em cada gráfico.
-# TODO (Beatriz): obter pelo eixo temporal da figura e/ou pelo artigo original.
-#   Documentar a fonte do valor no relatório.
+# Duração em segundos, lida no eixo horizontal de data/original/Figure1.png:
+# normal: 5.665 a 6.165 s; still: 1.345 a 1.845 s; vsd: 1.085 a 1.585 s.
+# Diferença to tempo final - inicial de cada: 0.5s
 DURATIONS_S = {
-    "normal": None,
-    "still": None,
-    "vsd": None,
+    "normal": 0.5,
+    "still": 0.5,
+    "vsd": 0.5,
 }
 
-# Faixa de amplitude (Amin, Amax) de cada gráfico, na unidade do artigo.
-# TODO (Beatriz): investigar escala/unidade vertical no artigo. Se não houver
-#   escala, usar faixa normalizada (ex.: (-1.0, 1.0)) e registrar a limitação.
+# Faixa de amplitude (Amin, Amax) de cada gráfico
 AMPLITUDE_RANGES = {
-    "normal": None,
-    "still": None,
-    "vsd": None,
+    "normal": (-1.0, 1.0),
+    "still": (-1.0, 1.0),
+    "vsd": (-1.0, 1.0),
 }
