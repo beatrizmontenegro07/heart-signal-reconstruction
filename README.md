@@ -73,6 +73,7 @@ As imagens são geradas automaticamente com as funções de `visualization`:
 ```text
 outputs/
 ├── audio/                         # normal.wav, still.wav, vsd.wav
+│   └── repetidos/                 # cópias adicionais para escuta
 └── images/
     ├── original.png               # entrada em tons de cinza
     ├── segmented/                 # ROIs salvas com save_image
@@ -93,6 +94,7 @@ Os caminhos padrão estão em `src/config.py`. Use `python -m src.main --out out
 para salvar toda a execução em outro local. Ao chamar `extract_signal` diretamente,
 informe `save_dir` para gerar as figuras; sem esse argumento, a função apenas
 retorna o tempo e o sinal.
+
 
 ## Fluxo de trabalho
 
